@@ -26,19 +26,36 @@ def parse_srt(src):
         if text: rows.append({"start":stamp(a),"end":stamp(b),"text":text})
     return rows
 def transcribe(video_id):
-    audio="shorts_audio.mp3"
+    audio="shorts_audio.%(ext)s"
     run(["yt-dlp","--no-playlist","-f","bestaudio/best","-x","--audio-format","mp3","-o",audio,f"https://www.youtube.com/watch?v={video_id}"])
+    source=Path("shorts_audio.mp3")
+    if not source.exists(): raise RuntimeError("Audio file नहीं मिली।")
+    run(["ffmpeg","-y","-i",str(source),"-f","segment","-segment_time","480","-c","copy","shorts_audio_%03d.mp3"])
     key=os.environ.get("OPENAI_API_KEY")
     if not key: raise RuntimeError("Captions नहीं मिले और Whisper API key अनुपलब्ध है।")
-    boundary="----JSMShortsBoundary"; data=Path(audio).read_bytes()
-    body=(f"--{boundary}\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-1\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nhi\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nsrt\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.mp3\"\r\nContent-Type: audio/mpeg\r\n\r\n").encode()+data+f"\r\n--{boundary}--\r\n".encode()
-    req=Request("https://api.openai.com/v1/audio/transcriptions",data=body,headers={"Authorization":f"Bearer {key}","Content-Type":f"multipart/form-data; boundary={boundary}"})
-    with urlopen(req,timeout=900) as r: return r.read().decode("utf-8","replace")
+    outputs=[]
+    for index,path in enumerate(sorted(Path(".").glob("shorts_audio_[0-9][0-9][0-9].mp3"))):
+        boundary="----JSMShortsBoundary"; data=path.read_bytes()
+        body=(f"--{boundary}\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-1\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nhi\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nsrt\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.mp3\"\r\nContent-Type: audio/mpeg\r\n\r\n").encode()+data+f"\r\n--{boundary}--\r\n".encode()
+        req=Request("https://api.openai.com/v1/audio/transcriptions",data=body,headers={"Authorization":f"Bearer {key}","Content-Type":f"multipart/form-data; boundary={boundary}"})
+        with urlopen(req,timeout=900) as response: part=response.read().decode("utf-8","replace")
+        offset=index*480
+        for block in re.split(r"\n\s*\n",part.strip()):
+            lines=block.splitlines()
+            if len(lines)<3 or "-->" not in lines[1]: continue
+            left,right=[x.strip() for x in lines[1].split("-->")]
+            def shift(v):
+                h,m,t=v.replace(",",".").split(":"); sec,ms=(t.split(".")+["0"])[:2]
+                total=int(h)*3600+int(m)*60+int(sec)+int((ms+"000")[:3])/1000+offset
+                hh=int(total//3600); mm=int((total%3600)//60); ss=total%60
+                return f"{hh:02}:{mm:02}:{ss:06.3f}".replace(".",",")
+            outputs.extend([str(len(outputs)+1),f"{shift(left)} --> {shift(right)}"," ".join(lines[2:]),""])
+    return "\n".join(outputs)
 def captions(api,vid):
     try:
         tracks=api.captions().list(part="snippet",videoId=vid).execute().get("items",[])
+        tracks=[x for x in tracks if x.get("snippet",{}).get("language") in ("hi","hi-IN")]
         if not tracks: return None
-        tracks.sort(key=lambda x:0 if x.get("snippet",{}).get("language") in ("hi","hi-IN") else 1)
         req=api.captions().download(id=tracks[0]["id"],tfmt="srt")
         buf=io.BytesIO(); dl=MediaIoBaseDownload(buf,req); done=False
         while not done: _,done=dl.next_chunk()
