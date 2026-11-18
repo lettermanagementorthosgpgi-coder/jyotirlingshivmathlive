@@ -2177,6 +2177,13 @@ def update_gita_verse_range(config, progress):
 def main():
     log("YouTube Live Scheduler शुरू हो रहा है।")
 
+    # Dedicated Shorts path: do not load or mutate Live Scheduler progress/config.
+    requested_action = os.environ.get("ACTION", "create").strip().lower()
+    if requested_action == "create_shorts_from_youtube":
+        from shorts_processor import main as create_shorts
+        create_shorts()
+        return
+
     config = load_config()
 
     progress, progress_sha = get_progress()
