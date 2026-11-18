@@ -79,10 +79,24 @@ def ask_ai(prompt):
             with urlopen(request, timeout=240) as response:
                 data = json.loads(response.read())
             result = data.get("result", data)
-            answer = result.get("response") or result.get("text")
+            answer = None
+            if isinstance(result, dict):
+                for key in ("response", "text", "output_text", "content"):
+                    value = result.get(key)
+                    if isinstance(value, str) and value.strip():
+                        answer = value.strip()
+                        break
+                if not answer:
+                    choices = result.get("choices") or data.get("choices") or []
+                    if choices:
+                        message = choices[0].get("message", {})
+                        value = message.get("content") or choices[0].get("text")
+                        if isinstance(value, str) and value.strip():
+                            answer = value.strip()
             if answer:
                 return answer, "Cloudflare"
-            raise RuntimeError("Cloudflare returned no text")
+            detail = json.dumps(data, ensure_ascii=False)[:900]
+            raise RuntimeError("Cloudflare response में text नहीं मिला: " + detail)
         except Exception as exc:
             print("Cloudflare unavailable; trying OpenAI:", exc)
 
@@ -104,7 +118,7 @@ def ask_ai(prompt):
 
     gemini_key = os.getenv("GEMINI_API_KEY")
     if gemini_key:
-        model = os.getenv("GEMINI_TEXT_MODEL", "gemini-2.5-flash")
+        model = os.getenv("GEMINI_TEXT_MODEL", "gemini-3.8-flash")
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gemini_key}"
         payload = {"contents": [{"parts": [{"text": prompt}]}],
                    "generationConfig": {"responseMimeType": "application/json",
