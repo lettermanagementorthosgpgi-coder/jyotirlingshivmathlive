@@ -1,89 +1,25 @@
-
-name: Jyotirling Shivmath Live Scheduler
+name: Jyotirling Shivmath YouTube Shorts Creator
 
 on:
-  schedule:
-    # Shiv Puran preparation: 19:00 IST previous evening through 06:00 IST.
-    - cron: "30 13-23 * * *"
-    - cron: "0,30 0 * * *"
-
-    # Bhagavad Gita preparation: 08:00–18:00 IST.
-    - cron: "30 2-12 * * *"
-    - cron: "0 3-12 * * *"
+  release:
+    types: [published]
 
   workflow_dispatch:
     inputs:
-      action:
-        description: "Choose action"
+      release_tag:
+        description: "GitHub Release tag containing one MP4 and one SBV/SRT/VTT transcript"
         required: true
-        type: choice
-        options:
-          - create
-          - update_time
-          - test_image
-          - test_metadata
-          - generate_seo
-          - prepare_retry
-          - retry_thumbnail
-          - update_gita_range
-          - create_shorts_from_youtube
-        default: test_image
-
-      programme:
-        description: "Choose programme"
-        required: false
-        type: choice
-        options:
-          - shivpuran
-          - bhagavadgita
-
-      broadcast_date:
-        description: "Broadcast date (YYYY-MM-DD)"
-        required: false
         type: string
-
-      actual_time:
-        description: "New broadcast time (HH:MM, IST)"
-        required: false
-        type: string
-
-      broadcast_id:
-        description: "Existing YouTube Broadcast ID (if required)"
-        required: false
-        type: string
-
-      gita_chapter:
-        description: "Bhagavad Gita chapter number (1-18)"
-        required: false
-        type: string
-
-      gita_verse_start:
-        description: "First shloka number for today's discourse"
-        required: false
-        type: string
-
-      gita_verse_end:
-        description: "Last shloka number for today's discourse"
-        required: false
-        type: string
-
-      source_text:
-        description: "Optional: paste meaning/discourse text (up to 20,000 characters). Leave blank for PDF OCR test: Gita chapter 1, verses 12–22."
-        required: false
-        type: string
-
       shorts_count:
         description: "Number of Shorts (1-10)"
         required: false
         default: "5"
         type: string
-
       shorts_min_seconds:
         description: "Minimum duration in seconds"
         required: false
         default: "10"
         type: string
-
       shorts_max_seconds:
         description: "Maximum duration in seconds"
         required: false
@@ -91,87 +27,57 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: jyotirling-live-scheduler
+  group: jyotirling-shorts-creator
   cancel-in-progress: false
 
 jobs:
-  schedule-live:
+  create-shorts:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository (including Git LFS video)
+      - name: Checkout Shorts Creator
         uses: actions/checkout@v4
-        with:
-          lfs: ${{ inputs.action == 'create_shorts_from_youtube' }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install system fonts
+      - name: Install FFmpeg and Hindi fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y fonts-noto-core tesseract-ocr tesseract-ocr-hin ffmpeg
+          sudo apt-get install -y ffmpeg fonts-noto-core
 
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run Live Scheduler
+      - name: Download MP4 and transcript from this GitHub Release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+        run: python download_release_assets.py "$RELEASE_TAG"
+
+      - name: Create YouTube Shorts
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_TEXT_MODEL: gemini-2.5-flash
-          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-          ACTION: ${{ github.event_name == 'schedule' && 'prepare_retry' || inputs.action || 'test_image' }}
-          PROGRAMME: ${{ inputs.programme }}
-          BROADCAST_DATE: ${{ inputs.broadcast_date }}
-          ACTUAL_TIME: ${{ inputs.actual_time }}
-          BROADCAST_ID: ${{ inputs.broadcast_id }}
-          GITA_CHAPTER: ${{ inputs.gita_chapter }}
-          GITA_VERSE_START: ${{ inputs.gita_verse_start }}
-          GITA_VERSE_END: ${{ inputs.gita_verse_end }}
-          SOURCE_TEXT: ${{ inputs.source_text }}
+          CLOUDFLARE_TEXT_MODEL: "@cf/openai/gpt-oss-120b"
+          OPENAI_TEXT_MODEL: "gpt-4o-mini"
+          GEMINI_TEXT_MODEL: "gemini-2.5-flash"
           SHORTS_COUNT: ${{ inputs.shorts_count || '5' }}
           SHORTS_MIN_SECONDS: ${{ inputs.shorts_min_seconds || '10' }}
           SHORTS_MAX_SECONDS: ${{ inputs.shorts_max_seconds || '60' }}
+        run: python shorts_processor.py
 
-          GITHUB_REPOSITORY: ${{ github.repository }}
-
-        run: |
-          python live_scheduler.py
-
-      - name: Save test thumbnail for review
-        if: success() && inputs.action == 'test_image'
-        uses: actions/upload-artifact@v4
-        with:
-          name: thumbnail-preview-${{ inputs.programme }}-${{ github.run_number }}
-          path: generated_thumbnail.jpg
-          if-no-files-found: error
-          retention-days: 3
-
-      - name: Save generated SEO package for review
-        if: success() && inputs.action == 'generate_seo'
-        uses: actions/upload-artifact@v4
-        with:
-          name: generated-seo-${{ inputs.programme }}-${{ github.run_number }}
-          path: |
-            generated_seo.txt
-            generated_seo.json
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Save generated YouTube Shorts package
-        if: success() && inputs.action == 'create_shorts_from_youtube'
+      - name: Save generated Shorts package
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: youtube-shorts-${{ github.run_number }}
