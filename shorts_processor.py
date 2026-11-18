@@ -35,13 +35,17 @@ def transcribe(video_id):
     req=Request("https://api.openai.com/v1/audio/transcriptions",data=body,headers={"Authorization":f"Bearer {key}","Content-Type":f"multipart/form-data; boundary={boundary}"})
     with urlopen(req,timeout=900) as r: return r.read().decode("utf-8","replace")
 def captions(api,vid):
-    tracks=api.captions().list(part="snippet",videoId=vid).execute().get("items",[])
-    if not tracks: return None
-    tracks.sort(key=lambda x:0 if x.get("snippet",{}).get("language") in ("hi","hi-IN") else 1)
-    req=api.captions().download(id=tracks[0]["id"],tfmt="srt")
-    buf=io.BytesIO(); dl=MediaIoBaseDownload(buf,req); done=False
-    while not done: _,done=dl.next_chunk()
-    return buf.getvalue().decode("utf-8-sig","replace")
+    try:
+        tracks=api.captions().list(part="snippet",videoId=vid).execute().get("items",[])
+        if not tracks: return None
+        tracks.sort(key=lambda x:0 if x.get("snippet",{}).get("language") in ("hi","hi-IN") else 1)
+        req=api.captions().download(id=tracks[0]["id"],tfmt="srt")
+        buf=io.BytesIO(); dl=MediaIoBaseDownload(buf,req); done=False
+        while not done: _,done=dl.next_chunk()
+        return buf.getvalue().decode("utf-8-sig","replace")
+    except Exception as e:
+        print("YouTube captions download unavailable; trying Whisper:",e)
+        return None
 def ai(prompt):
     cf,acct=os.getenv("CLOUDFLARE_API_TOKEN"),os.getenv("CLOUDFLARE_ACCOUNT_ID")
     if cf and acct:
@@ -84,7 +88,7 @@ def main():
     seg=parse_srt(raw)
     if not seg: raise RuntimeError("कोई timestamped caption/transcript नहीं मिला।")
     transcript=[{"i":i,"start":round(x["start"],2),"end":round(x["end"],2),"text":x["text"]} for i,x in enumerate(seg)]
-    prompt=f"""Hindi transcript proofread करें: अर्थ न बदलें, संदिग्ध शब्द न गढ़ें। {count} अलग-अलग Shorts चुनें; प्रत्येक {low}-{high} सेकंड का हो और पूरा विचार/वाक्य हो, वाक्य के बीच न कटे। उपलब्ध समय सीमा से बाहर न जाएँ। केवल JSON लौटाएँ: {{"clips":[{{"start":0,"end":20,"title":"...","caption_text":"...","description":"..."}}]}}. Transcript: {json.dumps(transcript,ensure_ascii=False)}"""
+    prompt=f"""Hindi transcript proofread करें: अर्थ न बदलें, संदिग्ध शब्द न गढ़ें। {count} अलग-अलग Shorts चुनें; प्रत्येक {low}-{high} सेकंड का हो और पूरा विचार/वाक्य हो, वाक्य के बीच न कटे। उपलब्ध समय सीमा से बाहर न जाएँ। हर clip के लिए caption_cues भी दें; cues के start/end clip के आरंभ से relative seconds हों। केवल JSON लौटाएँ: {{"clips":[{{"start":0,"end":20,"title":"...","caption_text":"पूरा सुधारा वाक्य","caption_cues":[{{"start":0,"end":3,"text":"पहला भाग"}}],"description":"..."}}]}}. Transcript: {json.dumps(transcript,ensure_ascii=False)}"""
     text,provider=ai(prompt)
     text=re.sub("^"+chr(96)*3+r"(?:json)?\s*|\s*"+chr(96)*3+"$","",text.strip(),flags=re.I)
     clips=json.loads(text).get("clips",[])
@@ -104,8 +108,24 @@ def main():
         n=int(v*1000); h,n=divmod(n,3600000); m,n=divmod(n,60000); s,n=divmod(n,1000); return f"{h:02}:{m:02}:{s:02},{n:03}"
     for i,c in enumerate(good,1):
         a,b=float(c["start"]),float(c["end"]); base=OUT/f"short_{i:02d}"
-        # Burn the AI-proofread clip transcript as a readable synchronized caption block.
-        srt=base.with_suffix(".srt"); srt.write_text(f"1\n{ts(0)} --> {ts(b-a)}\n{c['caption_text']}\n",encoding="utf-8")
+        # Require timed caption cues so subtitles stay synchronized with speech.
+        srt=base.with_suffix(".srt")
+        cues=c.get("caption_cues") or []
+        valid_cues=[]
+        for cue in cues:
+            try:
+                ca,cb=float(cue["start"]),float(cue["end"])
+                line=re.sub(r"\s+"," ",str(cue["text"])).strip()
+                if line and 0 <= ca < cb <= (b-a)+0.5:
+                    valid_cues.append((ca,cb,line))
+            except Exception:
+                continue
+        if not valid_cues:
+            raise RuntimeError("AI ने समय-सिंक किए हुए Hindi caption cues नहीं दिए; सुरक्षित रूप से रुक गए।")
+        srt_text=[]
+        for n,(ca,cb,line) in enumerate(valid_cues,1):
+            srt_text.extend([str(n),f"{ts(ca)} --> {ts(cb)}",line,""])
+        srt.write_text("\n".join(srt_text),encoding="utf-8")
         mp4=base.with_suffix(".mp4")
         vf=("split=2[bg][fg];[bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=28:12[blur];"
             "[fg]scale=1080:608:force_original_aspect_ratio=decrease[main];[blur][main]overlay=(W-w)/2:(H-h)/2,"
