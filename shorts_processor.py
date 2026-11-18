@@ -255,7 +255,7 @@ def main():
     cues, transcription_provider = transcribe_video(VIDEO, work_dir)
     cues.sort(key=lambda item: item["start"])
     cues = [{"start": float(c["start"]), "end": float(c["end"]),
-             "text": re.sub(r"\\s+", " ", str(c["text"])).strip()}
+             "text": re.sub(r"\s+", " ", str(c["text"])).strip()}
             for c in cues if str(c.get("text", "")).strip() and float(c["end"]) > float(c["start"])]
     if not cues:
         raise RuntimeError("No usable Hindi transcript could be generated from the original audio.")
