@@ -73,7 +73,7 @@ on:
         type: string
 
       shorts_video_id:
-        description: "Your YouTube video ID (11 characters)"
+        description: "Use the MP4 and timestamped transcript uploaded in shorts_input/"
         required: false
         type: string
 
@@ -123,7 +123,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt yt-dlp
+          pip install -r requirements.txt
 
       - name: Run Live Scheduler
         env:
