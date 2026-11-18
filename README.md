@@ -4,19 +4,31 @@ Live streaming code for Jyotirling Shivmath. The existing Live Scheduler actions
 
 ## Create Shorts from your daily uploads
 
-### 1. Upload two files to `shorts_input/`
+### 1. Set up Git LFS once on your Windows computer
 
-Use these exact names/locations:
+GitHub's website upload is limited to 25 MB per file. The original MP4 is therefore stored with Git LFS in this same repository.
+
+1. Install **GitHub Desktop**: https://desktop.github.com/
+2. Install **Git LFS**: https://git-lfs.com/
+3. In GitHub Desktop, clone this repository:
+   https://github.com/lettermanagementorthosgpgi/jyotirlingshivmathlive
+4. Open the repository in GitHub Desktop. Ensure Git LFS is installed and available.
+
+### 2. Upload the two daily files to the same folder
+
+Put both files in the local repository's `shorts_input/` folder:
 
 - Original video: `shorts_input/source.mp4`
-- Transcript: one timestamped file in the same folder, with extension `.srt`, `.vtt`, or `.sbv`
+- Transcript: exactly one timestamped `.sbv`, `.srt`, or `.vtt` file
+
+In GitHub Desktop, review the changed files, write a commit message such as `Add today's Shorts source files`, click **Commit to main**, then click **Push origin**. The MP4 is tracked by Git LFS; the transcript remains a normal small Git file.
 
 Keep only one transcript file in the folder for each run. The transcript must contain timestamps. A plain text transcript without timestamps cannot be matched reliably to the video.
 
-### 2. Run the workflow
+### 3. Run the workflow
 
 1. Open **Actions → Jyotirling Shivmath Live Scheduler → Run workflow**.
-2. Choose **create_shorts_from_youtube** (the action name is retained; it now works only with your uploaded files).
+2. Choose **create_shorts_from_youtube**.
 3. Select the number of Shorts and duration, then run.
 4. When the run finishes, open its **youtube-shorts** artifact and download the ZIP.
 
@@ -30,6 +42,6 @@ Keep only one transcript file in the folder for each run. The transcript must co
 
 It does **not** download videos or captions from YouTube, call the YouTube API, or run Whisper. It does not create, update, schedule, or advance Live broadcasts and does not change Live Scheduler progress.
 
-### Important upload-size note
+### Git LFS usage limits
 
-GitHub's browser upload is limited to 25 MB per file, and GitHub blocks ordinary repository files larger than 100 MB. If your MP4 is larger than 25 MB, the GitHub website may not accept it; if it is over 100 MB, it cannot be committed as a normal repository file. In that case, use Git LFS or a separate file-storage upload method before running the workflow.
+GitHub Free currently includes 10 GiB of Git LFS storage and 10 GiB of monthly download bandwidth. Every new MP4 version uses storage, and each workflow run downloads the source MP4 again, using bandwidth. For example, a 500 MB source video uses about 500 MB of LFS storage and each workflow run uses about 500 MB of bandwidth. Replacing the video daily can use the free storage allowance quickly. Check GitHub **Settings → Billing and licensing → Usage** before regular daily use; over-quota usage may be blocked or billed depending on the account's budget settings.
