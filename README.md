@@ -11,7 +11,7 @@ GitHub's website upload is limited to 25 MB per file. The original MP4 is theref
 1. Install **GitHub Desktop**: https://desktop.github.com/
 2. Install **Git LFS**: https://git-lfs.com/
 3. In GitHub Desktop, clone this repository:
-   https://github.com/lettermanagementorthosgpgi/jyotirlingshivmathlive
+   https://github.com/lettermanagementorthosgpgi-coder/jyotirlingshivmathlive
 4. Open the repository in GitHub Desktop. Ensure Git LFS is installed and available.
 
 ### 2. Upload the two daily files to the same folder
