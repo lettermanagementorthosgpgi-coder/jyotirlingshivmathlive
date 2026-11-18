@@ -139,32 +139,36 @@ def transcribe_with_openai(video_path, work_dir):
     key = os.getenv("OPENAI_API_KEY")
     if not key:
         raise RuntimeError("OPENAI_API_KEY unavailable")
-    audio = work_dir / "speech.mp3"
-    run(["ffmpeg", "-y", "-i", str(video_path), "-vn", "-ac", "1", "-ar", "16000", "-b:a", "64k", str(audio)])
-    boundary = "----ChatGPT" + uuid.uuid4().hex
-    fields = [("model", "whisper-1"), ("response_format", "verbose_json"),
-              ("timestamp_granularities[]", "segment"), ("language", "hi"),
-              ("prompt", "Hindi spiritual discourse. Carefully transcribe Sanskrit names and religious terms.")]
-    body = bytearray()
-    for name, value in fields:
-        body.extend((f"--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n").encode())
-    body.extend((f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"speech.mp3\"\r\nContent-Type: audio/mpeg\r\n\r\n").encode())
-    body.extend(audio.read_bytes())
-    body.extend(f"\r\n--{boundary}--\r\n".encode())
-    req = Request("https://api.openai.com/v1/audio/transcriptions", data=bytes(body),
-                  headers={"Authorization": f"Bearer {key}", "Content-Type": f"multipart/form-data; boundary={boundary}"})
-    with urlopen(req, timeout=900) as response:
-        data = json.loads(response.read())
+    chunk_dir = work_dir / "whisper_chunks"
+    chunk_dir.mkdir(exist_ok=True)
+    run(["ffmpeg", "-y", "-i", str(video_path), "-vn", "-ac", "1", "-ar", "16000",
+         "-b:a", "48k", "-f", "segment", "-segment_time", "300",
+         "-reset_timestamps", "1", str(chunk_dir / "speech_%04d.mp3")])
     cues = []
-    for seg in data.get("segments", []):
-        text = str(seg.get("text", "")).strip()
-        start, end = float(seg.get("start", 0)), float(seg.get("end", 0))
-        if text and end > start:
-            cues.append({"start": start, "end": end, "text": text})
+    for audio in sorted(chunk_dir.glob("speech_*.mp3")):
+        offset = int(audio.stem.split("_")[-1]) * 300
+        boundary = "----ChatGPT" + uuid.uuid4().hex
+        fields = [("model", "whisper-1"), ("response_format", "verbose_json"),
+                  ("timestamp_granularities[]", "segment"), ("language", "hi"),
+                  ("prompt", "Hindi spiritual discourse. Carefully transcribe Sanskrit names and religious terms.")]
+        body = bytearray()
+        for name, value in fields:
+            body.extend((f"--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n").encode())
+        body.extend((f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"speech.mp3\"\r\nContent-Type: audio/mpeg\r\n\r\n").encode())
+        body.extend(audio.read_bytes())
+        body.extend(f"\r\n--{boundary}--\r\n".encode())
+        req = Request("https://api.openai.com/v1/audio/transcriptions", data=bytes(body),
+                      headers={"Authorization": f"Bearer {key}", "Content-Type": f"multipart/form-data; boundary={boundary}"})
+        with urlopen(req, timeout=900) as response:
+            data = json.loads(response.read())
+        for seg in data.get("segments", []):
+            text = str(seg.get("text", "")).strip()
+            start, end = offset + float(seg.get("start", 0)), offset + float(seg.get("end", 0))
+            if text and end > start:
+                cues.append({"start": start, "end": end, "text": text})
     if not cues:
         raise RuntimeError("Whisper returned no timestamped Hindi segments")
     return cues
-
 
 def transcribe_with_gemini(video_path, work_dir):
     key = os.getenv("GEMINI_API_KEY")
