@@ -105,7 +105,7 @@ jobs:
       - name: Checkout repository (including Git LFS video)
         uses: actions/checkout@v4
         with:
-          lfs: true
+          lfs: ${{ inputs.action == 'create_shorts_from_youtube' }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
