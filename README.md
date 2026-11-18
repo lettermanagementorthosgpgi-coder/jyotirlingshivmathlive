@@ -1,47 +1,47 @@
-# jyotirlingshivmathlive
+# Jyotirling Shivmath — YouTube Shorts Creator
 
-Live streaming code for Jyotirling Shivmath. The existing Live Scheduler actions and settings remain separate from the Shorts action.
+यह repository अब MP4 + timestamped transcript से YouTube Shorts बनाने के लिए उपयोग होगी। पुराने Live Scheduler की scheduled workflow इस repository में नहीं चलेगी। Shorts के लिए Cloudflare, OpenAI और Gemini की मौजूदा AI integrations रखी गई हैं। अलग Daily Thumbnail System इस repository/workflow से प्रभावित नहीं होगा।
 
-## Create Shorts from your daily uploads
+## रोज़ की प्रक्रिया — GitHub Releases
 
-### 1. Set up Git LFS once on your Windows computer
+### 1. इस repository में नया Release बनाइए
+1. Repository खोलें: https://github.com/lettermanagementorthosgpgi-coder/jyotirlingshivmathlive
+2. **Releases → Draft a new release** चुनें।
+3. हर दिन अलग tag दें, उदाहरण: `shorts-2026-11-18`।
+4. Release title में तारीख/व्याख्यान लिख सकते हैं।
 
-GitHub's website upload is limited to 25 MB per file. The original MP4 is therefore stored with Git LFS in this same repository.
+### 2. दो फाइलें Release में जोड़ें
+- एक मूल वीडियो: `source.mp4` (या कोई भी नाम, लेकिन केवल एक MP4)
+- एक timestamp वाला transcript: `.sbv`, `.srt` या `.vtt`
 
-1. Install **GitHub Desktop**: https://desktop.github.com/
-2. Install **Git LFS**: https://git-lfs.com/
-3. In GitHub Desktop, clone this repository:
-   https://github.com/lettermanagementorthosgpgi-coder/jyotirlingshivmathlive
-4. Open the repository in GitHub Desktop. Ensure Git LFS is installed and available.
+दोनों फाइलें **Attach binaries** क्षेत्र में डालें। Transcript में timestamps होने चाहिए। एक Release में ठीक एक MP4 और ठीक एक transcript रखें।
 
-### 2. Upload the two daily files to the same folder
+### 3. Release प्रकाशित करें
+**Publish release** दबाते ही GitHub Actions अपने-आप Shorts बनाना शुरू कर देगा। GitHub Desktop, Git LFS या repository में बड़ी MP4 commit करने की जरूरत नहीं है।
 
-Put both files in the local repository's `shorts_input/` folder:
+### 4. तैयार Shorts प्राप्त करें
+Repository में **Actions → Jyotirling Shivmath YouTube Shorts Creator** खोलें। सफल run के अंदर `youtube-shorts-<run number>` artifact ZIP मिलेगा। उसमें प्रत्येक Short की MP4, SRT subtitles और `metadata.json` रहेगा।
 
-- Original video: `shorts_input/source.mp4`
-- Transcript: exactly one timestamped `.sbv`, `.srt`, or `.vtt` file
+## दोबारा चलाना
+यदि उसी Release से फिर Shorts बनाने हों:
+1. **Actions → Jyotirling Shivmath YouTube Shorts Creator → Run workflow** खोलें।
+2. Release का tag भरें, जैसे `shorts-2026-11-18`।
+3. Shorts की संख्या और अवधि चुनकर workflow चलाएँ।
 
-In GitHub Desktop, review the changed files, write a commit message such as `Add today's Shorts source files`, click **Commit to main**, then click **Push origin**. The MP4 is tracked by Git LFS; the transcript remains a normal small Git file.
+## AI व्यवस्था
+मौजूदा तीन AI providers का fallback क्रम रखा गया है:
+1. Cloudflare — `@cf/openai/gpt-oss-120b`
+2. OpenAI — `gpt-4o-mini`
+3. Gemini — `gemini-2.5-flash`
 
-Keep only one transcript file in the folder for each run. The transcript must contain timestamps. A plain text transcript without timestamps cannot be matched reliably to the video.
+Repository के Actions secrets में पहले से उपलब्ध `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `OPENAI_API_KEY` और `GEMINI_API_KEY` उपयोग होंगे। नई API key जोड़ने की जरूरत नहीं, यदि ये secrets पहले से configured हैं।
 
-### 3. Run the workflow
+## वीडियो और Transcript के नियम
+- Release में एक ही MP4 और एक ही timestamped SBV/SRT/VTT रखें।
+- अधिकतम 10 Shorts; प्रत्येक 5–60 सेकंड के बीच।
+- चुने गए Shorts के subtitles मूल transcript से बनेंगे; transcript के शब्द AI से दोबारा नहीं लिखवाए जाते।
+- वीडियो 9:16 format में blurred background के साथ render होगा।
+- GitHub Release assets repository की सामान्य Git files/Git LFS से अलग रहते हैं। बड़ी video को source code में commit नहीं किया जाता।
 
-1. Open **Actions → Jyotirling Shivmath Live Scheduler → Run workflow**.
-2. Choose **create_shorts_from_youtube**.
-3. Select the number of Shorts and duration, then run.
-4. When the run finishes, open its **youtube-shorts** artifact and download the ZIP.
-
-### What the Shorts action does
-
-- Uses only the MP4 and timestamped transcript you uploaded to this repository.
-- Uses the existing Cloudflare → OpenAI → Gemini text-AI fallback to select complete, meaningful clips and create Hindi titles/descriptions.
-- Uses the original transcript wording for synchronized subtitles; it does not invent or rewrite subtitle text.
-- Cuts the supplied MP4 and renders each Short in 9:16. The original landscape picture remains centered without cropping, with a blurred duplicate filling the vertical background.
-- Packages MP4 files, SRT subtitles, and metadata JSON into one ZIP.
-
-It does **not** download videos or captions from YouTube, call the YouTube API, or run Whisper. It does not create, update, schedule, or advance Live broadcasts and does not change Live Scheduler progress.
-
-### Git LFS usage limits
-
-GitHub Free currently includes 10 GiB of Git LFS storage and 10 GiB of monthly download bandwidth. Every new MP4 version uses storage, and each workflow run downloads the source MP4 again, using bandwidth. For example, a 500 MB source video uses about 500 MB of LFS storage and each workflow run uses about 500 MB of bandwidth. Replacing the video daily can use the free storage allowance quickly. Check GitHub **Settings → Billing and licensing → Usage** before regular daily use; over-quota usage may be blocked or billed depending on the account's budget settings.
+## ध्यान दें
+यह workflow केवल Release assets से Shorts बनाएगा। यह YouTube पर वीडियो upload/publish नहीं करेगा और न ही पुराने Live broadcasts या thumbnail workflow को चलाएगा।
