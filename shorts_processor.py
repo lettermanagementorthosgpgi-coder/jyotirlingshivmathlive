@@ -123,10 +123,12 @@ def load_and_validate_manifest(source_duration, count, minimum, maximum):
     clips = data.get("shorts") if isinstance(data, dict) else None
     if not isinstance(clips, list):
         raise RuntimeError('Manifest में "shorts" नाम की JSON list होनी चाहिए।')
-    if len(clips) != count:
+    if len(clips) < count:
         raise RuntimeError(
-            f"Manifest में {len(clips)} Shorts हैं, जबकि workflow में {count} माँगे गए हैं।"
+            f"Manifest में केवल {len(clips)} Shorts हैं, जबकि workflow में {count} माँगे गए हैं।"
         )
+    # Allow a small test run (for example, 1 Short) from a larger manifest.
+    clips = clips[:count]
 
     validated = []
     for index, item in enumerate(clips, 1):
