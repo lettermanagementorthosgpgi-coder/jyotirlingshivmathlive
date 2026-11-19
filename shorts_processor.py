@@ -133,6 +133,24 @@ def ask_ai(prompt):
 
 
 
+def get_video_duration(path):
+    """Return the container's actual duration, not the last subtitle timestamp."""
+    result = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=noprint_wrappers=1:nokey=1", str(path)],
+        capture_output=True, text=True
+    )
+    if result.returncode:
+        raise RuntimeError(f"Could not read source video duration: {(result.stderr or result.stdout)[-1500:]}")
+    try:
+        duration = float(result.stdout.strip())
+    except (TypeError, ValueError):
+        raise RuntimeError("Source video duration is missing or invalid.")
+    if duration <= 0:
+        raise RuntimeError("Source video has zero or invalid duration.")
+    return duration
+
+
 def validate_video(path):
     result = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type",
                              "-of", "json", str(path)], capture_output=True, text=True)
@@ -170,13 +188,20 @@ def main():
     cues = parse_transcript(transcript_path)
     if not cues:
         raise RuntimeError("Uploaded transcript contains no usable timestamped Hindi cues.")
-    cues.sort(key=lambda item: item["start"])
+    source_duration = get_video_duration(VIDEO)
+    print(f"Source video duration: {source_duration:.3f} seconds")
     print(f"Uploaded transcript loaded: {len(cues)} timestamped cues from {transcript_path.name}")
-    cues = [{"start": float(c["start"]), "end": float(c["end"]),
-             "text": re.sub(r"\s+", " ", str(c["text"])).strip()}
-            for c in cues if str(c.get("text", "")).strip() and float(c["end"]) > float(c["start"])]
+    # Discard transcript cues outside the actual media and clamp the last cue.
+    cues = [{"start": max(0.0, float(c["start"])),
+             "end": min(source_duration, float(c["end"])),
+             "text": re.sub(r"\\s+", " ", str(c["text"])).strip()}
+            for c in cues
+            if str(c.get("text", "")).strip()
+            and float(c["end"]) > float(c["start"])
+            and float(c["start"]) < source_duration]
+    cues = [c for c in cues if c["end"] > c["start"]]
     if not cues:
-        raise RuntimeError("No usable Hindi transcript could be generated from the original audio.")
+        raise RuntimeError("No usable Hindi transcript cues fall within the actual source video duration.")
 
     count = int(os.getenv("SHORTS_COUNT", "5"))
     minimum = int(os.getenv("SHORTS_MIN_SECONDS", "10"))
@@ -198,12 +223,12 @@ def main():
     )
     answer, provider = ask_ai(prompt)
     clips = parse_ai_json(answer).get("clips", [])
-    duration = cues[-1]["end"]
+    duration = source_duration
     selected = []
     for clip in clips:
         try:
             start, end = float(clip["start"]), float(clip["end"])
-            if not (0 <= start < end <= duration + 1):
+            # Every selected timestamp must fit inside the real MP4 duration.\n            if not (0 <= start < end <= duration):
                 continue
             if not minimum <= end - start <= maximum:
                 continue
@@ -260,7 +285,8 @@ def main():
             "[blur][main]overlay=(W-w)/2:(H-h)/2,"
             + subtitle_filter
         )
-        run(["ffmpeg", "-y", "-ss", str(start), "-i", str(VIDEO),
+        # Accurate seek after input prevents empty outputs near the media end.
+        run(["ffmpeg", "-y", "-i", str(VIDEO), "-ss", str(start),
              "-t", str(end - start), "-vf", video_filter,
              "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
              "-c:a", "aac", "-movflags", "+faststart", str(mp4_path)])
