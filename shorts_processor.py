@@ -1,7 +1,5 @@
-import base64
 import json
 import os
-import uuid
 import re
 import subprocess
 import zipfile
@@ -135,89 +133,6 @@ def ask_ai(prompt):
 
 
 
-def transcribe_with_openai(video_path, work_dir):
-    key = os.getenv("OPENAI_API_KEY")
-    if not key:
-        raise RuntimeError("OPENAI_API_KEY unavailable")
-    chunk_dir = work_dir / "whisper_chunks"
-    chunk_dir.mkdir(exist_ok=True)
-    run(["ffmpeg", "-y", "-i", str(video_path), "-vn", "-ac", "1", "-ar", "16000",
-         "-b:a", "48k", "-f", "segment", "-segment_time", "300",
-         "-reset_timestamps", "1", str(chunk_dir / "speech_%04d.mp3")])
-    cues = []
-    for audio in sorted(chunk_dir.glob("speech_*.mp3")):
-        offset = int(audio.stem.split("_")[-1]) * 300
-        boundary = "----ChatGPT" + uuid.uuid4().hex
-        fields = [("model", "whisper-1"), ("response_format", "verbose_json"),
-                  ("timestamp_granularities[]", "segment"), ("language", "hi"),
-                  ("prompt", "Hindi spiritual discourse. Carefully transcribe Sanskrit names and religious terms.")]
-        body = bytearray()
-        for name, value in fields:
-            body.extend((f"--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n").encode())
-        body.extend((f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"speech.mp3\"\r\nContent-Type: audio/mpeg\r\n\r\n").encode())
-        body.extend(audio.read_bytes())
-        body.extend(f"\r\n--{boundary}--\r\n".encode())
-        req = Request("https://api.openai.com/v1/audio/transcriptions", data=bytes(body),
-                      headers={"Authorization": f"Bearer {key}", "Content-Type": f"multipart/form-data; boundary={boundary}"})
-        with urlopen(req, timeout=900) as response:
-            data = json.loads(response.read())
-        for seg in data.get("segments", []):
-            text = str(seg.get("text", "")).strip()
-            start, end = offset + float(seg.get("start", 0)), offset + float(seg.get("end", 0))
-            if text and end > start:
-                cues.append({"start": start, "end": end, "text": text})
-    if not cues:
-        raise RuntimeError("Whisper returned no timestamped Hindi segments")
-    return cues
-
-def transcribe_with_gemini(video_path, work_dir):
-    key = os.getenv("GEMINI_API_KEY")
-    if not key:
-        raise RuntimeError("GEMINI_API_KEY unavailable")
-    chunk_dir = work_dir / "audio_chunks"
-    chunk_dir.mkdir(exist_ok=True)
-    run(["ffmpeg", "-y", "-i", str(video_path), "-vn", "-ac", "1", "-ar", "16000",
-         "-b:a", "48k", "-f", "segment", "-segment_time", "45",
-         "-reset_timestamps", "1", str(chunk_dir / "chunk_%04d.mp3")])
-    model = os.getenv("GEMINI_TEXT_MODEL", "gemini-3.8-flash")
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
-    cues = []
-    for chunk in sorted(chunk_dir.glob("chunk_*.mp3")):
-        offset = int(chunk.stem.split("_")[-1]) * 45
-        prompt = ("Transcribe the spoken Hindi exactly, do not summarize or rewrite. Return JSON only: "
-                  "{\"segments\":[{\"start\":0.0,\"end\":3.0,\"text\":\"...\"}]}. "
-                  "Times must be relative to the start of this 45-second audio chunk.")
-        payload = {"contents": [{"parts": [
-            {"text": prompt},
-            {"inline_data": {"mime_type": "audio/mpeg", "data": base64.b64encode(chunk.read_bytes()).decode("ascii")}}
-        ]}], "generationConfig": {"responseMimeType": "application/json", "maxOutputTokens": 5000}}
-        req = Request(url, data=json.dumps(payload, ensure_ascii=False).encode(), headers={"Content-Type": "application/json"})
-        with urlopen(req, timeout=300) as response:
-            data = json.loads(response.read())
-        answer = data["candidates"][0]["content"]["parts"][0]["text"]
-        for seg in parse_ai_json(answer).get("segments", []):
-            text = str(seg.get("text", "")).strip()
-            start = offset + max(0.0, float(seg.get("start", 0)))
-            end = offset + min(45.0, float(seg.get("end", 0)))
-            if text and end > start:
-                cues.append({"start": start, "end": end, "text": text})
-    if not cues:
-        raise RuntimeError("Gemini returned no timestamped audio transcript")
-    return cues
-
-
-def transcribe_video(video_path, work_dir):
-    try:
-        cues = transcribe_with_openai(video_path, work_dir)
-        print(f"Audio transcription successful: OpenAI Whisper ({len(cues)} segments)")
-        return cues, "OpenAI Whisper"
-    except Exception as exc:
-        print("OpenAI Whisper unavailable; trying Gemini audio:", exc)
-    cues = transcribe_with_gemini(video_path, work_dir)
-    print(f"Audio transcription successful: Gemini ({len(cues)} segments)")
-    return cues, "Gemini Audio"
-
-
 def validate_video(path):
     result = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type",
                              "-of", "json", str(path)], capture_output=True, text=True)
@@ -250,10 +165,13 @@ def main():
     if len(transcript_files) != 1:
         raise RuntimeError("shorts_input में केवल एक timestamped .srt, .vtt या .sbv Transcript रखें।")
     transcript_path = transcript_files[0]
-    work_dir = INPUT / "transcription_work"
-    work_dir.mkdir(exist_ok=True)
-    cues, transcription_provider = transcribe_video(VIDEO, work_dir)
+    # Use the timestamped transcript uploaded with the Release as the sole
+    # source of truth. Do not call Whisper or any audio-transcription API.
+    cues = parse_transcript(transcript_path)
+    if not cues:
+        raise RuntimeError("Uploaded transcript contains no usable timestamped Hindi cues.")
     cues.sort(key=lambda item: item["start"])
+    print(f"Uploaded transcript loaded: {len(cues)} timestamped cues from {transcript_path.name}")
     cues = [{"start": float(c["start"]), "end": float(c["end"]),
              "text": re.sub(r"\s+", " ", str(c["text"])).strip()}
             for c in cues if str(c.get("text", "")).strip() and float(c["end"]) > float(c["start"])]
@@ -302,7 +220,7 @@ def main():
 
     OUTPUT.mkdir(exist_ok=True)
     manifest = {"source_video": VIDEO.name, "transcript": transcript_path.name,
-                "transcription_source": transcription_provider, "clip_selection_ai": provider, "shorts": []}
+                "transcription_source": "uploaded timestamped transcript", "clip_selection_ai": provider, "shorts": []}
     for index, clip in enumerate(selected, 1):
         start, end = clip["start"], clip["end"]
         srt_path = OUTPUT / f"short_{index:02d}.srt"
