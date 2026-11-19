@@ -37,8 +37,24 @@ def download_youtube_video(url):
     validate_youtube_url(url)
     INPUT_DIR.mkdir(parents=True, exist_ok=True)
     output_template = str(INPUT_DIR / "source.%(ext)s")
+    cookies = os.getenv("YOUTUBE_COOKIES", "").strip()
+    if not cookies:
+        raise RuntimeError(
+            "YouTube ने GitHub runner को bot-check पर रोक दिया। "
+            "Repository Settings > Secrets and variables > Actions में "
+            "YOUTUBE_COOKIES नाम का secret जोड़ें (Netscape cookies file का पूरा text)।"
+        )
+
+    cookies_path = INPUT_DIR / "youtube_cookies.txt"
+    if not (cookies.startswith("# Netscape") or cookies.startswith("# HTTP Cookie")):
+        raise RuntimeError(
+            "YOUTUBE_COOKIES secret का format सही नहीं है। "
+            "YouTube से export की गई Netscape format cookies file का पूरा text दें।"
+        )
+    cookies_path.write_text(cookies + "\\n", encoding="utf-8")
     command = [
         sys.executable, "-m", "yt_dlp",
+        "--cookies", str(cookies_path),
         "--no-playlist",
         "--format", "bv*+ba/b",
         "--merge-output-format", "mp4",
@@ -46,8 +62,11 @@ def download_youtube_video(url):
         "--output", output_template,
         url,
     ]
-    print("YouTube वीडियो डाउनलोड शुरू हो रहा है...")
-    subprocess.run(command, check=True)
+    print("YouTube वीडियो डाउनलोड शुरू हो रहा है (private cookies सुरक्षित रूप से उपयोग होंगी)...")
+    try:
+        subprocess.run(command, check=True)
+    finally:
+        cookies_path.unlink(missing_ok=True)
 
     video = INPUT_DIR / "source.mp4"
     if not video.is_file() or video.stat().st_size == 0:
