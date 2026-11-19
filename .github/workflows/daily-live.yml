@@ -24,7 +24,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: jyotirling-shorts-creator
@@ -33,6 +33,7 @@ concurrency:
 jobs:
   create-shorts:
     runs-on: ubuntu-latest
+    timeout-minutes: 360
     steps:
       - name: Checkout Shorts Creator
         uses: actions/checkout@v4
@@ -49,18 +50,23 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: python download_release_assets.py "$RELEASE_TAG"
 
-      - name: Create YouTube Shorts (FFmpeg only; no AI APIs)
+      - name: Create YouTube Shorts (FFmpeg; upload each completed Short)
         env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
           SHORTS_COUNT: ${{ inputs.shorts_count || '10' }}
           SHORTS_MIN_SECONDS: ${{ inputs.shorts_min_seconds || '10' }}
           SHORTS_MAX_SECONDS: ${{ inputs.shorts_max_seconds || '60' }}
-        run: python shorts_processor.py
+        run: python -u shorts_processor.py
 
       - name: Save generated Shorts package
-        if: success()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: youtube-shorts-${{ github.run_number }}
-          path: youtube_shorts_package.zip
-          if-no-files-found: error
+          path: |
+            youtube_shorts_package.zip
+            shorts_output/
+          if-no-files-found: warn
           retention-days: 7
