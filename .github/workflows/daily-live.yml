@@ -41,6 +41,11 @@ jobs:
       - name: Checkout Shorts Creator
         uses: actions/checkout@v4
 
+      - name: Install Deno JavaScript runtime
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
       - name: Install FFmpeg, Hindi fonts and yt-dlp
         run: |
           sudo apt-get update
