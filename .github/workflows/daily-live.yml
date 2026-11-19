@@ -38,6 +38,9 @@ jobs:
       - name: Checkout Shorts Creator
         uses: actions/checkout@v4
 
+      - name: Validate Python scripts
+        run: python -m py_compile shorts_processor.py download_release_assets.py
+
       - name: Install FFmpeg and Hindi fonts
         run: |
           sudo apt-get update
@@ -60,7 +63,7 @@ jobs:
           SHORTS_MAX_SECONDS: ${{ inputs.shorts_max_seconds || '60' }}
         run: python -u shorts_processor.py
 
-      - name: Save generated Shorts package
+      - name: Save completed Shorts and partial outputs
         if: always()
         uses: actions/upload-artifact@v4
         with:
