@@ -4,11 +4,10 @@ import re
 import subprocess
 import zipfile
 from pathlib import Path
-from urllib.request import Request, urlopen
 
 INPUT = Path("shorts_input")
 VIDEO = INPUT / "source.mp4"
-TRANSCRIPT_DIR = INPUT
+MANIFEST_PATH = INPUT / "shorts_manifest.json"
 OUTPUT = Path("shorts_output")
 
 
@@ -18,130 +17,16 @@ def run(command, timeout=1800):
         raise RuntimeError((result.stderr or result.stdout)[-4000:])
 
 
-def seconds(value):
-    value = value.strip().replace(",", ".")
-    parts = value.split(":")
-    if len(parts) == 2:
-        hours = 0
-        minutes, sec = parts
-    elif len(parts) == 3:
-        hours, minutes, sec = parts
-    else:
-        raise ValueError("Invalid timestamp")
-    return int(hours) * 3600 + int(minutes) * 60 + float(sec)
-
-
-def parse_transcript(path):
-    raw = path.read_text(encoding="utf-8-sig", errors="replace").replace("\r", "")
-    cues = []
-    # SRT and WebVTT
-    blocks = re.split(r"\n\s*\n", raw.strip())
-    for block in blocks:
-        lines = [line.strip() for line in block.splitlines() if line.strip()]
-        timing = next((line for line in lines if "-->" in line), None)
-        if timing:
-            left, right = timing.split("-->", 1)
-            right = right.strip().split()[0]
-            try:
-                start, end = seconds(left.strip().split()[0]), seconds(right)
-            except Exception:
-                continue
-            index = lines.index(timing)
-            text = re.sub(r"<[^>]*>", "", " ".join(lines[index + 1:])).strip()
-            if text and end > start:
-                cues.append({"start": start, "end": end, "text": text})
-            continue
-        # YouTube .sbv format: start,end on one line
-        if lines and "," in lines[0] and len(lines[0].split(",")) == 2:
-            try:
-                start, end = [seconds(x) for x in lines[0].split(",")]
-            except Exception:
-                continue
-            text = " ".join(lines[1:]).strip()
-            if text and end > start:
-                cues.append({"start": start, "end": end, "text": text})
-    cues.sort(key=lambda x: x["start"])
-    return cues
-
-
-def ask_ai(prompt):
-    # Existing configured providers and fallback order are preserved.
-    cloudflare_token = os.getenv("CLOUDFLARE_API_TOKEN")
-    cloudflare_account = os.getenv("CLOUDFLARE_ACCOUNT_ID")
-    if cloudflare_token and cloudflare_account:
-        try:
-            model = os.getenv("CLOUDFLARE_TEXT_MODEL", "@cf/openai/gpt-oss-120b")
-            url = f"https://api.cloudflare.com/client/v4/accounts/{cloudflare_account}/ai/run/{model}"
-            payload = {"messages": [{"role": "user", "content": prompt}], "max_tokens": 5000}
-            request = Request(url, data=json.dumps(payload, ensure_ascii=False).encode(),
-                              headers={"Authorization": f"Bearer {cloudflare_token}",
-                                       "Content-Type": "application/json"})
-            with urlopen(request, timeout=240) as response:
-                data = json.loads(response.read())
-            result = data.get("result", data)
-            answer = None
-            if isinstance(result, dict):
-                for key in ("response", "text", "output_text", "content"):
-                    value = result.get(key)
-                    if isinstance(value, str) and value.strip():
-                        answer = value.strip()
-                        break
-                if not answer:
-                    choices = result.get("choices") or data.get("choices") or []
-                    if choices:
-                        message = choices[0].get("message", {})
-                        value = message.get("content") or choices[0].get("text")
-                        if isinstance(value, str) and value.strip():
-                            answer = value.strip()
-            if answer:
-                return answer, "Cloudflare"
-            detail = json.dumps(data, ensure_ascii=False)[:900]
-            raise RuntimeError("Cloudflare response में text नहीं मिला: " + detail)
-        except Exception as exc:
-            print("Cloudflare unavailable; trying OpenAI:", exc)
-
-    openai_key = os.getenv("OPENAI_API_KEY")
-    if openai_key:
-        try:
-            payload = {"model": os.getenv("OPENAI_TEXT_MODEL", "gpt-4o-mini"),
-                       "messages": [{"role": "user", "content": prompt}],
-                       "response_format": {"type": "json_object"}}
-            request = Request("https://api.openai.com/v1/chat/completions",
-                              data=json.dumps(payload, ensure_ascii=False).encode(),
-                              headers={"Authorization": f"Bearer {openai_key}",
-                                       "Content-Type": "application/json"})
-            with urlopen(request, timeout=240) as response:
-                data = json.loads(response.read())
-            return data["choices"][0]["message"]["content"], "OpenAI"
-        except Exception as exc:
-            print("OpenAI unavailable; trying Gemini:", exc)
-
-    gemini_key = os.getenv("GEMINI_API_KEY")
-    if gemini_key:
-        model = os.getenv("GEMINI_TEXT_MODEL", "gemini-3.8-flash")
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gemini_key}"
-        payload = {"contents": [{"parts": [{"text": prompt}]}],
-                   "generationConfig": {"responseMimeType": "application/json",
-                                        "maxOutputTokens": 5000}}
-        request = Request(url, data=json.dumps(payload, ensure_ascii=False).encode(),
-                          headers={"Content-Type": "application/json"})
-        with urlopen(request, timeout=240) as response:
-            data = json.loads(response.read())
-        return data["candidates"][0]["content"]["parts"][0]["text"], "Gemini"
-
-    raise RuntimeError("Cloudflare, OpenAI या Gemini में से कोई AI configuration उपलब्ध नहीं है।")
-
-
-
 def get_video_duration(path):
-    """Return the container's actual duration, not the last subtitle timestamp."""
     result = subprocess.run(
         ["ffprobe", "-v", "error", "-show_entries", "format=duration",
          "-of", "default=noprint_wrappers=1:nokey=1", str(path)],
         capture_output=True, text=True
     )
     if result.returncode:
-        raise RuntimeError(f"Could not read source video duration: {(result.stderr or result.stdout)[-1500:]}")
+        raise RuntimeError(
+            f"Could not read source video duration: {(result.stderr or result.stdout)[-1500:]}"
+        )
     try:
         duration = float(result.stdout.strip())
     except (TypeError, ValueError):
@@ -152,19 +37,21 @@ def get_video_duration(path):
 
 
 def validate_video(path):
-    result = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type",
-                             "-of", "json", str(path)], capture_output=True, text=True)
+    result = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type",
+         "-of", "json", str(path)],
+        capture_output=True, text=True
+    )
     if result.returncode:
         raise RuntimeError(f"MP4 validation failed: {path.name}")
-    kinds = {stream.get("codec_type") for stream in json.loads(result.stdout).get("streams", [])}
+    kinds = {
+        stream.get("codec_type")
+        for stream in json.loads(result.stdout).get("streams", [])
+    }
     if "video" not in kinds or "audio" not in kinds:
-        raise RuntimeError(f"{path.name} has no valid video/audio stream; refusing to package it.")
-
-
-def parse_ai_json(answer):
-    answer = answer.strip()
-    answer = re.sub(r"^\`\`\`(?:json)?\s*|\s*\`\`\`$", "", answer, flags=re.I)
-    return json.loads(answer)
+        raise RuntimeError(
+            f"{path.name} has no valid video/audio stream; refusing to package it."
+        )
 
 
 def format_srt_time(value):
@@ -175,102 +62,158 @@ def format_srt_time(value):
     return f"{hours:02}:{minutes:02}:{secs:02},{ms:03}"
 
 
+def load_and_validate_manifest(source_duration, count, minimum, maximum):
+    if not MANIFEST_PATH.is_file():
+        raise RuntimeError(
+            "shorts_input/shorts_manifest.json नहीं मिली। Release में यह JSON file upload करें।"
+        )
+    try:
+        data = json.loads(MANIFEST_PATH.read_text(encoding="utf-8-sig"))
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"shorts_manifest.json valid UTF-8 JSON नहीं है: {exc}")
+
+    clips = data.get("shorts") if isinstance(data, dict) else None
+    if not isinstance(clips, list):
+        raise RuntimeError('Manifest में "shorts" नाम की JSON list होनी चाहिए।')
+    if len(clips) != count:
+        raise RuntimeError(
+            f"Manifest में {len(clips)} Shorts हैं, जबकि workflow में {count} माँगे गए हैं।"
+        )
+
+    validated = []
+    for index, item in enumerate(clips, 1):
+        if not isinstance(item, dict):
+            raise RuntimeError(f"Short {index}: entry JSON object होना चाहिए।")
+        try:
+            start = float(item["start_seconds"])
+            end = float(item["end_seconds"])
+        except (KeyError, TypeError, ValueError):
+            raise RuntimeError(
+                f"Short {index}: start_seconds और end_seconds numeric होने चाहिए।"
+            )
+
+        if not (0 <= start < end <= source_duration):
+            raise RuntimeError(
+                f"Short {index}: timestamps source video की सीमा से बाहर हैं "
+                f"(0–{source_duration:.3f} seconds)।"
+            )
+        if not (minimum <= end - start <= maximum):
+            raise RuntimeError(
+                f"Short {index}: duration {end - start:.2f}s है; "
+                f"अनुमत सीमा {minimum}–{maximum}s है।"
+            )
+
+        title = str(item.get("title", "")).strip()
+        description = str(item.get("description", "")).strip()
+        subtitles = item.get("subtitles")
+        if not title:
+            raise RuntimeError(f"Short {index}: title खाली नहीं हो सकता।")
+        if not description:
+            raise RuntimeError(f"Short {index}: description खाली नहीं हो सकता।")
+        if not isinstance(subtitles, list) or not subtitles:
+            raise RuntimeError(
+                f"Short {index}: subtitles list खाली है या मौजूद नहीं है।"
+            )
+
+        clip_duration = end - start
+        clean_subtitles = []
+        for cue_number, cue in enumerate(subtitles, 1):
+            if not isinstance(cue, dict):
+                raise RuntimeError(f"Short {index}, subtitle {cue_number}: invalid entry.")
+            try:
+                sub_start = float(cue["start_seconds"])
+                sub_end = float(cue["end_seconds"])
+            except (KeyError, TypeError, ValueError):
+                raise RuntimeError(
+                    f"Short {index}, subtitle {cue_number}: timestamps numeric होने चाहिए।"
+                )
+            text = re.sub(r"\s+", " ", str(cue.get("text", ""))).strip()
+            if not text:
+                raise RuntimeError(
+                    f"Short {index}, subtitle {cue_number}: text खाली नहीं हो सकता।"
+                )
+            if not (0 <= sub_start < sub_end <= clip_duration + 0.05):
+                raise RuntimeError(
+                    f"Short {index}, subtitle {cue_number}: subtitle timestamps "
+                    "clip की अवधि के भीतर होने चाहिए।"
+                )
+            clean_subtitles.append({
+                "start_seconds": sub_start,
+                "end_seconds": min(sub_end, clip_duration),
+                "text": text
+            })
+
+        clean_subtitles.sort(key=lambda cue: cue["start_seconds"])
+        for previous, current in zip(clean_subtitles, clean_subtitles[1:]):
+            if current["start_seconds"] < previous["end_seconds"] - 0.02:
+                raise RuntimeError(
+                    f"Short {index}: subtitle cues overlap कर रहे हैं; manifest ठीक करें।"
+                )
+
+        validated.append({
+            "start_seconds": start,
+            "end_seconds": end,
+            "title": title,
+            "description": description,
+            "subtitles": clean_subtitles
+        })
+
+    ordered = sorted(validated, key=lambda clip: clip["start_seconds"])
+    for previous, current in zip(ordered, ordered[1:]):
+        if current["start_seconds"] < previous["end_seconds"]:
+            raise RuntimeError("Manifest में दो Shorts के video timestamps आपस में overlap हैं।")
+
+    return validated
+
+
+def write_srt(path, subtitles):
+    lines = []
+    for number, cue in enumerate(subtitles, 1):
+        lines.extend([
+            str(number),
+            f"{format_srt_time(cue['start_seconds'])} --> "
+            f"{format_srt_time(cue['end_seconds'])}",
+            cue["text"],
+            ""
+        ])
+    path.write_text("\n".join(lines), encoding="utf-8")
+
+
 def main():
     if not VIDEO.is_file():
-        raise RuntimeError("shorts_input/source.mp4 नहीं मिली। मूल MP4 इसी नाम से upload करें।")
-    transcript_files = [p for p in TRANSCRIPT_DIR.iterdir()
-                        if p.is_file() and p.suffix.lower() in (".srt", ".vtt", ".sbv")]
-    if len(transcript_files) != 1:
-        raise RuntimeError("shorts_input में केवल एक timestamped .srt, .vtt या .sbv Transcript रखें।")
-    transcript_path = transcript_files[0]
-    # Use the timestamped transcript uploaded with the Release as the sole
-    # source of truth. Do not call Whisper or any audio-transcription API.
-    cues = parse_transcript(transcript_path)
-    if not cues:
-        raise RuntimeError("Uploaded transcript contains no usable timestamped Hindi cues.")
-    source_duration = get_video_duration(VIDEO)
-    print(f"Source video duration: {source_duration:.3f} seconds")
-    print(f"Uploaded transcript loaded: {len(cues)} timestamped cues from {transcript_path.name}")
-    # Discard transcript cues outside the actual media and clamp the last cue.
-    cues = [{"start": max(0.0, float(c["start"])),
-             "end": min(source_duration, float(c["end"])),
-             "text": re.sub(r"\\s+", " ", str(c["text"])).strip()}
-            for c in cues
-            if str(c.get("text", "")).strip()
-            and float(c["end"]) > float(c["start"])
-            and float(c["start"]) < source_duration]
-    cues = [c for c in cues if c["end"] > c["start"]]
-    if not cues:
-        raise RuntimeError("No usable Hindi transcript cues fall within the actual source video duration.")
+        raise RuntimeError("shorts_input/source.mp4 नहीं मिली। Release में source.mp4 upload करें।")
 
-    count = int(os.getenv("SHORTS_COUNT", "5"))
+    count = int(os.getenv("SHORTS_COUNT", "10"))
     minimum = int(os.getenv("SHORTS_MIN_SECONDS", "10"))
     maximum = int(os.getenv("SHORTS_MAX_SECONDS", "60"))
     if not 1 <= count <= 10 or not 5 <= minimum < maximum <= 60:
         raise RuntimeError("Shorts संख्या 1–10 और अवधि 5–60 सेकंड के बीच रखें।")
 
-    prompt = (
-        "आप हिंदी आध्यात्मिक/धार्मिक व्याख्यान के Shorts editor हैं। नीचे दिए timestamped transcript से "
-        f"{count} अलग-अलग सबसे प्रभावशाली Shorts चुनें। हर Short {minimum} से {maximum} सेकंड का हो। "
-        "क्लिप का आरंभ और अंत उपलब्ध transcript cue के समय से लें; किसी वाक्य/विचार को बीच में न काटें। "
-        "एक ही अंश दोहराएँ नहीं। मूल transcript के शब्द न बदलें और कोई कथन न गढ़ें। "
-        "वीडियो की कटिंग इन्हीं timestamps पर होगी; subtitles मूल transcript से लिए जाएँगे। "
-        "केवल वैध JSON लौटाएँ, Markdown नहीं। Schema: "
-        '{"clips":[{"start":12.0,"end":48.0,"title":"संक्षिप्त आकर्षक हिंदी शीर्षक",'
-        '"description":"संक्षिप्त हिंदी विवरण और उपयुक्त hashtags"}]} '
-        "start/end seconds में पूरे वीडियो के absolute timestamps हैं। "
-        "Transcript: " + json.dumps(cues, ensure_ascii=False)
-    )
-    answer, provider = ask_ai(prompt)
-    clips = parse_ai_json(answer).get("clips", [])
-    duration = source_duration
-    selected = []
-    for clip in clips:
-        try:
-            start, end = float(clip["start"]), float(clip["end"])
-            # Every selected timestamp must fit inside the real MP4 duration.
-            if not (0 <= start < end <= duration):
-                continue
-            if not minimum <= end - start <= maximum:
-                continue
-            if not any(start < c["end"] and end > c["start"] for c in selected):
-                selected.append({"start": start, "end": end,
-                                 "title": str(clip.get("title", "")).strip(),
-                                 "description": str(clip.get("description", "")).strip()})
-        except (KeyError, TypeError, ValueError):
-            continue
-        if len(selected) == count:
-            break
-    if not selected:
-        raise RuntimeError("AI ने निर्धारित अवधि में कोई उपयुक्त पूरा विचार वाला Short नहीं चुना।")
-    if len(selected) < count:
-        raise RuntimeError(
-            f"AI ने केवल {len(selected)} Shorts चुने, जबकि {count} माँगे गए थे। "
-            "अधूरे पैकेज को सफल बताकर ZIP नहीं बनाया जाएगा।"
-        )
+    source_duration = get_video_duration(VIDEO)
+    print(f"Source video duration: {source_duration:.3f} seconds")
+    clips = load_and_validate_manifest(source_duration, count, minimum, maximum)
+    print(f"Manifest validated: {len(clips)} Shorts; no transcript or AI API required.")
 
+    if OUTPUT.exists():
+        for old_file in OUTPUT.iterdir():
+            if old_file.is_file():
+                old_file.unlink()
     OUTPUT.mkdir(exist_ok=True)
-    manifest = {"source_video": VIDEO.name, "transcript": transcript_path.name,
-                "transcription_source": "uploaded timestamped transcript", "clip_selection_ai": provider, "shorts": []}
-    for index, clip in enumerate(selected, 1):
-        start, end = clip["start"], clip["end"]
+
+    manifest = {
+        "source_video": VIDEO.name,
+        "clip_selection_source": "ChatGPT-prepared shorts_manifest.json",
+        "processing": "FFmpeg only; no external AI APIs",
+        "shorts": []
+    }
+
+    for index, clip in enumerate(clips, 1):
+        start = clip["start_seconds"]
+        end = clip["end_seconds"]
+        duration = end - start
+
         srt_path = OUTPUT / f"short_{index:02d}.srt"
-        subtitle_lines = []
-        cue_number = 0
-        for cue in cues:
-            left = max(start, cue["start"])
-            right = min(end, cue["end"])
-            if right <= left:
-                continue
-            cue_number += 1
-            subtitle_lines.extend([
-                str(cue_number),
-                f"{format_srt_time(left - start)} --> {format_srt_time(right - start)}",
-                cue["text"], ""
-            ])
-        if not cue_number:
-            raise RuntimeError(f"Short {index} के समय में कोई subtitle cue नहीं मिला।")
-        srt_path.write_text("\n".join(subtitle_lines), encoding="utf-8")
+        write_srt(srt_path, clip["subtitles"])
 
         mp4_path = OUTPUT / f"short_{index:02d}.mp4"
         subtitle_filter = (
@@ -286,27 +229,41 @@ def main():
             "[blur][main]overlay=(W-w)/2:(H-h)/2,"
             + subtitle_filter
         )
-        # Accurate seek after input prevents empty outputs near the media end.
-        run(["ffmpeg", "-y", "-i", str(VIDEO), "-ss", str(start),
-             "-t", str(end - start), "-vf", video_filter,
-             "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
-             "-c:a", "aac", "-movflags", "+faststart", str(mp4_path)])
+
+        print(
+            f"Creating Short {index}/{count}: "
+            f"{start:.2f}s–{end:.2f}s ({duration:.2f}s)"
+        )
+        run([
+            "ffmpeg", "-y", "-i", str(VIDEO), "-ss", f"{start:.3f}",
+            "-t", f"{duration:.3f}", "-vf", video_filter,
+            "-map", "0:v:0", "-map", "0:a:0?",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+            "-c:a", "aac", "-movflags", "+faststart", str(mp4_path)
+        ])
         validate_video(mp4_path)
+
         manifest["shorts"].append({
-            "file": mp4_path.name, "subtitle_file": srt_path.name,
-            "start_seconds": start, "end_seconds": end,
-            "title": clip["title"], "description": clip["description"]
+            "file": mp4_path.name,
+            "subtitle_file": srt_path.name,
+            "start_seconds": start,
+            "end_seconds": end,
+            "title": clip["title"],
+            "description": clip["description"]
         })
 
-    if len(manifest["shorts"]) != len(selected):
-        raise RuntimeError("Not all Shorts passed MP4 validation; ZIP creation aborted.")
+    if len(manifest["shorts"]) != count:
+        raise RuntimeError("सभी Shorts validate नहीं हुए; ZIP creation रोक दी गई।")
+
     (OUTPUT / "metadata.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     with zipfile.ZipFile("youtube_shorts_package.zip", "w", zipfile.ZIP_DEFLATED) as archive:
         for file in sorted(OUTPUT.iterdir()):
             if file.is_file():
                 archive.write(file, file.name)
-    print(f"{len(selected)} Shorts तैयार। ZIP: youtube_shorts_package.zip")
+
+    print(f"{count} Shorts सफलतापूर्वक तैयार। ZIP: youtube_shorts_package.zip")
 
 
 if __name__ == "__main__":
