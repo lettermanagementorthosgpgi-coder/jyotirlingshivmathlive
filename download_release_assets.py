@@ -55,6 +55,8 @@ def download_youtube_video(url):
     command = [
         sys.executable, "-m", "yt_dlp",
         "--cookies", str(cookies_path),
+        "--js-runtimes", "deno",
+        "--remote-components", "ejs:github",
         "--no-playlist",
         "--format", "bv*+ba/b",
         "--merge-output-format", "mp4",
