@@ -1,13 +1,14 @@
 name: Jyotirling Shivmath YouTube Shorts Creator
 
 on:
-  release:
-    types: [published]
-
   workflow_dispatch:
     inputs:
+      youtube_url:
+        description: "Public or unlisted YouTube video / completed Live replay URL"
+        required: true
+        type: string
       release_tag:
-        description: "GitHub Release tag containing source.mp4 and shorts_manifest.json"
+        description: "GitHub Release tag containing shorts_manifest.json"
         required: true
         type: string
       shorts_count:
@@ -40,17 +41,19 @@ jobs:
       - name: Checkout Shorts Creator
         uses: actions/checkout@v4
 
-      - name: Install FFmpeg and Hindi fonts
+      - name: Install FFmpeg, Hindi fonts and yt-dlp
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-noto-core
+          python -m pip install --upgrade yt-dlp
 
-      - name: Download MP4 and Shorts manifest from this GitHub Release
+      - name: Download YouTube video and Shorts manifest
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
-        run: python download_release_assets.py "$RELEASE_TAG"
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          YOUTUBE_URL: ${{ inputs.youtube_url }}
+        run: python download_release_assets.py "$RELEASE_TAG" "$YOUTUBE_URL"
 
       - name: Create YouTube Shorts (FFmpeg only; no AI APIs)
         env:
