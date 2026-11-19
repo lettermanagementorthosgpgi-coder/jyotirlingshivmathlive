@@ -7,7 +7,7 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 INPUT_DIR = Path("shorts_input")
-TRANSCRIPT_EXTENSIONS = {".sbv", ".srt", ".vtt"}
+MANIFEST_NAME = "shorts_manifest.json"
 
 
 def api_get(url, token, binary=False):
@@ -40,35 +40,35 @@ def main():
     assets = release.get("assets", [])
 
     videos = [a for a in assets if Path(a.get("name", "")).suffix.lower() == ".mp4"]
-    transcripts = [
+    manifests = [
         a for a in assets
-        if Path(a.get("name", "")).suffix.lower() in TRANSCRIPT_EXTENSIONS
+        if Path(a.get("name", "")).name.lower() == MANIFEST_NAME
     ]
+
     if len(videos) != 1:
         raise RuntimeError(
             f"Release '{tag}' में ठीक एक MP4 होना चाहिए; {len(videos)} मिला।"
         )
-    if len(transcripts) != 1:
+    if len(manifests) != 1:
         raise RuntimeError(
-            f"Release '{tag}' में ठीक एक SBV/SRT/VTT Transcript होना चाहिए; "
-            f"{len(transcripts)} मिला।"
+            f"Release '{tag}' में ठीक एक {MANIFEST_NAME} होना चाहिए; "
+            f"{len(manifests)} मिला। अब Transcript file की जरूरत नहीं है।"
         )
 
     if INPUT_DIR.exists():
         shutil.rmtree(INPUT_DIR)
     INPUT_DIR.mkdir(parents=True)
 
-    selected = [videos[0], transcripts[0]]
-    for asset in selected:
-        filename = Path(asset["name"]).name
-        destination = INPUT_DIR / ("source.mp4" if filename.lower().endswith(".mp4") else filename)
-        print(f"Downloading {filename} ({asset.get('size', 0)} bytes)")
+    selected = [(videos[0], "source.mp4"), (manifests[0], MANIFEST_NAME)]
+    for asset, destination_name in selected:
+        print(f"Downloading {asset['name']} ({asset.get('size', 0)} bytes)")
         data = api_get(asset["url"], token, binary=True)
+        destination = INPUT_DIR / destination_name
         destination.write_bytes(data)
         if destination.stat().st_size != int(asset.get("size", destination.stat().st_size)):
-            raise RuntimeError(f"{filename} का download अधूरा है; size mismatch.")
+            raise RuntimeError(f"{asset['name']} का download अधूरा है; size mismatch.")
 
-    print(f"Release '{tag}' से MP4 और Transcript सफलतापूर्वक प्राप्त हुए।")
+    print(f"Release '{tag}' से source.mp4 और {MANIFEST_NAME} सफलतापूर्वक प्राप्त हुए।")
 
 
 if __name__ == "__main__":
