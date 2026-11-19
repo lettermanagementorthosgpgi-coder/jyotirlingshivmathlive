@@ -13,7 +13,7 @@ on:
       shorts_count:
         description: "Number of Shorts (1-10)"
         required: false
-        default: "5"
+        default: "10"
         type: string
       shorts_min_seconds:
         description: "Minimum duration in seconds"
@@ -71,7 +71,7 @@ jobs:
           CLOUDFLARE_TEXT_MODEL: "@cf/openai/gpt-oss-120b"
           OPENAI_TEXT_MODEL: "gpt-4o-mini"
           GEMINI_TEXT_MODEL: "gemini-3.8-flash"
-          SHORTS_COUNT: ${{ inputs.shorts_count || '5' }}
+          SHORTS_COUNT: ${{ inputs.shorts_count || '10' }}
           SHORTS_MIN_SECONDS: ${{ inputs.shorts_min_seconds || '10' }}
           SHORTS_MAX_SECONDS: ${{ inputs.shorts_max_seconds || '60' }}
         run: python shorts_processor.py
