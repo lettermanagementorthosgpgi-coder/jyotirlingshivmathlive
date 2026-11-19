@@ -1,9 +1,10 @@
 import json
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 from urllib.request import Request, urlopen
 
 INPUT_DIR = Path("shorts_input")
@@ -22,53 +23,92 @@ def api_get(url, token, binary=False):
         return response.read()
 
 
-def main():
-    if len(sys.argv) < 2 or not sys.argv[1].strip():
-        raise RuntimeError("Release tag नहीं मिला। Workflow में release_tag दें।")
+def validate_youtube_url(url):
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    allowed = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}
+    if parsed.scheme not in {"http", "https"} or host not in allowed:
+        raise RuntimeError("कृपया youtube.com या youtu.be का सही वीडियो लिंक दें।")
+    if not parsed.path or parsed.path == "/":
+        raise RuntimeError("YouTube वीडियो लिंक अधूरा है।")
 
-    token = os.getenv("GITHUB_TOKEN")
-    repository = os.getenv("GITHUB_REPOSITORY")
-    if not token or not repository:
-        raise RuntimeError("GITHUB_TOKEN या GITHUB_REPOSITORY उपलब्ध नहीं है।")
 
-    tag = sys.argv[1].strip()
+def download_youtube_video(url):
+    validate_youtube_url(url)
+    INPUT_DIR.mkdir(parents=True, exist_ok=True)
+    output_template = str(INPUT_DIR / "source.%(ext)s")
+    command = [
+        sys.executable, "-m", "yt_dlp",
+        "--no-playlist",
+        "--format", "bv*+ba/b",
+        "--merge-output-format", "mp4",
+        "--remux-video", "mp4",
+        "--output", output_template,
+        url,
+    ]
+    print("YouTube वीडियो डाउनलोड शुरू हो रहा है...")
+    subprocess.run(command, check=True)
+
+    video = INPUT_DIR / "source.mp4"
+    if not video.is_file() or video.stat().st_size == 0:
+        candidates = [
+            p for p in INPUT_DIR.glob("source.*")
+            if p.is_file() and p.suffix.lower() in {".mkv", ".webm", ".mov"}
+        ]
+        if len(candidates) == 1:
+            video = candidates[0]
+        else:
+            raise RuntimeError("YouTube डाउनलोड के बाद वीडियो फ़ाइल नहीं मिली।")
+    if video != INPUT_DIR / "source.mp4":
+        video.rename(INPUT_DIR / "source.mp4")
+    print(f"YouTube वीडियो डाउनलोड पूरा: {INPUT_DIR / 'source.mp4'}")
+
+
+def download_manifest(tag, token, repository):
     owner, name = repository.split("/", 1)
     release_url = (
         f"https://api.github.com/repos/{owner}/{name}/releases/tags/{quote(tag, safe='')}"
     )
     release = json.loads(api_get(release_url, token))
-    assets = release.get("assets", [])
-
-    videos = [a for a in assets if Path(a.get("name", "")).suffix.lower() == ".mp4"]
     manifests = [
-        a for a in assets
-        if Path(a.get("name", "")).name.lower() == MANIFEST_NAME
+        asset for asset in release.get("assets", [])
+        if Path(asset.get("name", "")).name.lower() == MANIFEST_NAME
     ]
-
-    if len(videos) != 1:
-        raise RuntimeError(
-            f"Release '{tag}' में ठीक एक MP4 होना चाहिए; {len(videos)} मिला।"
-        )
     if len(manifests) != 1:
         raise RuntimeError(
             f"Release '{tag}' में ठीक एक {MANIFEST_NAME} होना चाहिए; "
-            f"{len(manifests)} मिला। अब Transcript file की जरूरत नहीं है।"
+            f"{len(manifests)} मिला।"
         )
+
+    asset = manifests[0]
+    print(f"Manifest डाउनलोड हो रहा है: {asset['name']}")
+    data = api_get(asset["url"], token, binary=True)
+    destination = INPUT_DIR / MANIFEST_NAME
+    destination.write_bytes(data)
+    if destination.stat().st_size != int(asset.get("size", destination.stat().st_size)):
+        raise RuntimeError("Manifest का download अधूरा है; size mismatch.")
+
+
+def main():
+    if len(sys.argv) < 3:
+        raise RuntimeError(
+            "YouTube URL और manifest वाले GitHub Release tag दोनों आवश्यक हैं।"
+        )
+
+    tag = sys.argv[1].strip()
+    youtube_url = sys.argv[2].strip()
+    token = os.getenv("GITHUB_TOKEN")
+    repository = os.getenv("GITHUB_REPOSITORY")
+    if not token or not repository:
+        raise RuntimeError("GITHUB_TOKEN या GITHUB_REPOSITORY उपलब्ध नहीं है।")
 
     if INPUT_DIR.exists():
         shutil.rmtree(INPUT_DIR)
     INPUT_DIR.mkdir(parents=True)
 
-    selected = [(videos[0], "source.mp4"), (manifests[0], MANIFEST_NAME)]
-    for asset, destination_name in selected:
-        print(f"Downloading {asset['name']} ({asset.get('size', 0)} bytes)")
-        data = api_get(asset["url"], token, binary=True)
-        destination = INPUT_DIR / destination_name
-        destination.write_bytes(data)
-        if destination.stat().st_size != int(asset.get("size", destination.stat().st_size)):
-            raise RuntimeError(f"{asset['name']} का download अधूरा है; size mismatch.")
-
-    print(f"Release '{tag}' से source.mp4 और {MANIFEST_NAME} सफलतापूर्वक प्राप्त हुए।")
+    download_manifest(tag, token, repository)
+    download_youtube_video(youtube_url)
+    print("वीडियो और Shorts manifest दोनों तैयार हैं।")
 
 
 if __name__ == "__main__":
