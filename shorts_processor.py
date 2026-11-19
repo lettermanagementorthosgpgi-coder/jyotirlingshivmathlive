@@ -271,18 +271,11 @@ def main():
         srt_path = OUTPUT / f"short_{index:02d}.srt"
         write_srt(srt_path, clip["subtitles"])
 
-        # Convert SRT to ASS, then explicitly request HarfBuzz/OpenType complex
-        # shaping. Devanagari matras and conjuncts require complex shaping;
-        # the older FFmpeg subtitles filter can silently use simple shaping.
-        ass_path = OUTPUT / f"short_{index:02d}.ass"
-        run([
-            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-            "-i", str(srt_path), str(ass_path)
-        ])
-
+        # FFmpeg's subtitles filter supports complex shaping and force_style.
+        # This is required for correct Devanagari matras and conjuncts.
         mp4_path = OUTPUT / f"short_{index:02d}.mp4"
         subtitle_filter = (
-            f"ass=filename='{ass_path.as_posix()}':shaping=complex:"
+            f"subtitles=filename='{srt_path.as_posix()}':shaping=complex:"
             "force_style='FontName=Noto Sans Devanagari,Bold=1,FontSize=22,"
             "Outline=3,Shadow=1,Alignment=2,MarginV=190'"
         )
