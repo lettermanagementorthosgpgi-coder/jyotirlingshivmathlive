@@ -277,7 +277,7 @@ def main():
             f"{start:.2f}s–{end:.2f}s ({duration:.2f}s)", flush=True
         )
         run([
-            "ffmpeg", "-y", "-hide_banner", "-loglevel", "warning", "-ss", f"{start:.3f}", "-i", str(VIDEO),
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "info", "-stats_period", "10", "-ss", f"{start:.3f}", "-i", str(VIDEO),
             "-t", f"{duration:.3f}", "-vf", video_filter,
             "-map", "0:v:0", "-map", "0:a:0?",
             "-c:v", "libx264", "-preset", "ultrafast", "-crf", "22", "-threads", "2",
