@@ -217,6 +217,11 @@ def main():
             break
     if not selected:
         raise RuntimeError("AI ने निर्धारित अवधि में कोई उपयुक्त पूरा विचार वाला Short नहीं चुना।")
+    if len(selected) < count:
+        raise RuntimeError(
+            f"AI ने केवल {len(selected)} Shorts चुने, जबकि {count} माँगे गए थे। "
+            "अधूरे पैकेज को सफल बताकर ZIP नहीं बनाया जाएगा।"
+        )
 
     OUTPUT.mkdir(exist_ok=True)
     manifest = {"source_video": VIDEO.name, "transcript": transcript_path.name,
