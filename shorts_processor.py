@@ -176,8 +176,14 @@ def load_and_validate_manifest(source_duration, count, minimum, maximum):
                 raise RuntimeError(
                     f"Short {index}, subtitle {cue_number}: timestamps numeric होने चाहिए।"
                 )
-            text = re.sub(r"\s+", " ", str(cue.get("text", ""))).strip()
-            if not text:
+            # Subtitle wording is authoritative source text. Do not normalize,
+            # strip, transliterate, spell-correct, or otherwise rewrite Unicode text.
+            text = cue.get("text")
+            if not isinstance(text, str):
+                raise RuntimeError(
+                    f"Short {index}, subtitle {cue_number}: text JSON string होना चाहिए।"
+                )
+            if not text.strip():
                 raise RuntimeError(
                     f"Short {index}, subtitle {cue_number}: text खाली नहीं हो सकता।"
                 )
