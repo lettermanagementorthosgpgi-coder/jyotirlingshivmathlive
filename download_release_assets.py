@@ -51,7 +51,7 @@ def download_youtube_video(url):
             "YOUTUBE_COOKIES secret का format सही नहीं है। "
             "YouTube से export की गई Netscape format cookies file का पूरा text दें।"
         )
-    cookies_path.write_text(cookies + "\\n", encoding="utf-8")
+    cookies_path.write_text(cookies + "\n", encoding="utf-8")
     command = [
         sys.executable, "-m", "yt_dlp",
         "--cookies", str(cookies_path),
