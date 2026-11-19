@@ -3,12 +3,8 @@ name: Jyotirling Shivmath YouTube Shorts Creator
 on:
   workflow_dispatch:
     inputs:
-      youtube_url:
-        description: "Public or unlisted YouTube video / completed Live replay URL"
-        required: true
-        type: string
       release_tag:
-        description: "GitHub Release tag containing shorts_manifest.json"
+        description: "GitHub Release tag containing source.mp4 and shorts_manifest.json"
         required: true
         type: string
       shorts_count:
@@ -41,25 +37,17 @@ jobs:
       - name: Checkout Shorts Creator
         uses: actions/checkout@v4
 
-      - name: Install Deno JavaScript runtime
-        uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-
-      - name: Install FFmpeg, Hindi fonts and yt-dlp
+      - name: Install FFmpeg and Hindi fonts
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-noto-core
-          python -m pip install --upgrade yt-dlp
 
-      - name: Download YouTube video and Shorts manifest
+      - name: Download uploaded MP4 and Shorts manifest from Release
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           RELEASE_TAG: ${{ inputs.release_tag }}
-          YOUTUBE_URL: ${{ inputs.youtube_url }}
-          YOUTUBE_COOKIES: ${{ secrets.YOUTUBE_COOKIES }}
-        run: python download_release_assets.py "$RELEASE_TAG" "$YOUTUBE_URL"
+        run: python download_release_assets.py "$RELEASE_TAG"
 
       - name: Create YouTube Shorts (FFmpeg only; no AI APIs)
         env:
