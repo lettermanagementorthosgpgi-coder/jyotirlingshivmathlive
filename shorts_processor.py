@@ -228,7 +228,8 @@ def main():
     for clip in clips:
         try:
             start, end = float(clip["start"]), float(clip["end"])
-            # Every selected timestamp must fit inside the real MP4 duration.\n            if not (0 <= start < end <= duration):
+            # Every selected timestamp must fit inside the real MP4 duration.
+            if not (0 <= start < end <= duration):
                 continue
             if not minimum <= end - start <= maximum:
                 continue
