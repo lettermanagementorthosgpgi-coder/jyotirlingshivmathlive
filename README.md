@@ -1,47 +1,41 @@
 # Jyotirling Shivmath — YouTube Shorts Creator
 
-यह repository अब MP4 + timestamped transcript से YouTube Shorts बनाने के लिए उपयोग होगी। पुराने Live Scheduler की scheduled workflow इस repository में नहीं चलेगी। Shorts के लिए Cloudflare, OpenAI और Gemini की मौजूदा AI integrations रखी गई हैं। अलग Daily Thumbnail System इस repository/workflow से प्रभावित नहीं होगा।
+यह repository MP4 वीडियो और timestamped Shorts manifest से अधिकतम 10 YouTube Shorts बनाती है। YouTube से वीडियो डाउनलोड करने, Cookies, Deno या yt-dlp की जरूरत नहीं है।
 
-## रोज़ की प्रक्रिया — GitHub Releases
+## प्रक्रिया — GitHub Releases
 
-### 1. इस repository में नया Release बनाइए
-1. Repository खोलें: https://github.com/lettermanagementorthosgpgi-coder/jyotirlingshivmathlive
-2. **Releases → Draft a new release** चुनें।
-3. हर दिन अलग tag दें, उदाहरण: `shorts-2026-11-18`।
-4. Release title में तारीख/व्याख्यान लिख सकते हैं।
+### 1. Release में दो फाइलें रखें
+Repository खोलें: https://github.com/lettermanagementorthosgpgi-coder/jyotirlingshivmathlive
 
-### 2. दो फाइलें Release में जोड़ें
-- एक मूल वीडियो: `source.mp4` (या कोई भी नाम, लेकिन केवल एक MP4)
-- एक timestamp वाला transcript: `.sbv`, `.srt` या `.vtt`
+**Releases → Draft a new release** चुनें। हर वीडियो के लिए अलग tag रखें, उदाहरण: `shorts-2026-11-19`।
 
-दोनों फाइलें **Attach binaries** क्षेत्र में डालें। Transcript में timestamps होने चाहिए। एक Release में ठीक एक MP4 और ठीक एक transcript रखें।
+Release के **Attach binaries** क्षेत्र में ये दोनों फाइलें जोड़ें:
+- `source.mp4` — आपकी पूरी रिकॉर्डिंग
+- `shorts_manifest.json` — 10 Shorts के timestamps, title, description और subtitles वाली JSON फाइल
 
-### 3. Release प्रकाशित करें
-**Publish release** दबाते ही GitHub Actions अपने-आप Shorts बनाना शुरू कर देगा। GitHub Desktop, Git LFS या repository में बड़ी MP4 commit करने की जरूरत नहीं है।
+ध्यान दें: `shorts_manifest.json` में `shorts` नाम की list होनी चाहिए। हर entry में `start_seconds`, `end_seconds`, `title`, `description` और clip-relative `subtitles` list होनी चाहिए। Subtitle entries में `start_seconds`, `end_seconds` और `text` आवश्यक हैं।
 
-### 4. तैयार Shorts प्राप्त करें
-Repository में **Actions → Jyotirling Shivmath YouTube Shorts Creator** खोलें। सफल run के अंदर `youtube-shorts-<run number>` artifact ZIP मिलेगा। उसमें प्रत्येक Short की MP4, SRT subtitles और `metadata.json` रहेगा।
+### 2. Release प्रकाशित करें
+**Publish release** दबाएँ। इसके बाद:
 
-## दोबारा चलाना
-यदि उसी Release से फिर Shorts बनाने हों:
-1. **Actions → Jyotirling Shivmath YouTube Shorts Creator → Run workflow** खोलें।
-2. Release का tag भरें, जैसे `shorts-2026-11-18`।
-3. Shorts की संख्या और अवधि चुनकर workflow चलाएँ।
+1. **Actions → Jyotirling Shivmath YouTube Shorts Creator** खोलें।
+2. **Run workflow** दबाएँ।
+3. Release tag भरें, जैसे `shorts-2026-11-19`।
+4. **Run workflow** दबाएँ।
 
-## AI व्यवस्था
-मौजूदा तीन AI providers का fallback क्रम रखा गया है:
-1. Cloudflare — `@cf/openai/gpt-oss-120b`
-2. OpenAI — `gpt-4o-mini`
-3. Gemini — `gemini-2.5-flash`
+Workflow उसी Release से `source.mp4` और `shorts_manifest.json` डाउनलोड करेगा। कोई YouTube URL या cookie secret नहीं चाहिए।
 
-Repository के Actions secrets में पहले से उपलब्ध `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `OPENAI_API_KEY` और `GEMINI_API_KEY` उपयोग होंगे। नई API key जोड़ने की जरूरत नहीं, यदि ये secrets पहले से configured हैं।
+### 3. तैयार Shorts प्राप्त करें
+सफल run खोलें। **Artifacts** में `youtube-shorts-<run number>` ZIP मिलेगा। इसमें प्रत्येक Short की MP4, SRT subtitles और `metadata.json` होंगे।
 
-## वीडियो और Transcript के नियम
-- Release में एक ही MP4 और एक ही timestamped SBV/SRT/VTT रखें।
-- अधिकतम 10 Shorts; प्रत्येक 5–60 सेकंड के बीच।
-- चुने गए Shorts के subtitles मूल transcript से बनेंगे; transcript के शब्द AI से दोबारा नहीं लिखवाए जाते।
-- वीडियो 9:16 format में blurred background के साथ render होगा।
-- GitHub Release assets repository की सामान्य Git files/Git LFS से अलग रहते हैं। बड़ी video को source code में commit नहीं किया जाता।
+## वीडियो नियम
+- हर Release में ठीक एक `source.mp4` और एक `shorts_manifest.json) रखें।
+- अधिकतम 10 Shorts; हर Short 5–60 सेकंड का हो।
+- Video timestamps मूल MP4 के समय के अनुसार हों।
+- Subtitle timestamps प्रत्येक clip के शुरू होने से relative (0 से शुरू) हों।
+- Hindi subtitles मूल manifest से लिए जाते हैं; processing के दौरान AI उन्हें दोबारा नहीं लिखता।
+- FFmpeg vertical 9:16 output बनाता है और blurred background लगाता है।
+- GitHub Release assets उपयोग करें; बड़ी MP4 को repository source files में commit न करें।
 
-## ध्यान दें
-यह workflow केवल Release assets से Shorts बनाएगा। यह YouTube पर वीडियो upload/publish नहीं करेगा और न ही पुराने Live broadcasts या thumbnail workflow को चलाएगा।
+## महत्वपूर्ण
+यह workflow Shorts तैयार करके ZIP artifact देता है। यह Shorts को YouTube पर upload या publish नहीं करता।
