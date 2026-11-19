@@ -53,6 +53,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           RELEASE_TAG: ${{ inputs.release_tag }}
           YOUTUBE_URL: ${{ inputs.youtube_url }}
+          YOUTUBE_COOKIES: ${{ secrets.YOUTUBE_COOKIES }}
         run: python download_release_assets.py "$RELEASE_TAG" "$YOUTUBE_URL"
 
       - name: Create YouTube Shorts (FFmpeg only; no AI APIs)
