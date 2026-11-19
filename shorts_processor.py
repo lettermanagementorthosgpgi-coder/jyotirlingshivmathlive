@@ -4,6 +4,9 @@ import re
 import subprocess
 import zipfile
 from pathlib import Path
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError
+from urllib.parse import quote
 
 INPUT = Path("shorts_input")
 VIDEO = INPUT / "source.mp4"
@@ -11,10 +14,56 @@ MANIFEST_PATH = INPUT / "shorts_manifest.json"
 OUTPUT = Path("shorts_output")
 
 
-def run(command, timeout=1800):
-    result = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
-    if result.returncode:
-        raise RuntimeError((result.stderr or result.stdout)[-4000:])
+def run(command, timeout=900):
+    print("FFmpeg started; maximum time for this Short: 15 minutes.", flush=True)
+    try:
+        subprocess.run(command, check=True, timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(f"FFmpeg timed out after {timeout // 60} minutes; completed Shorts are retained.") from exc
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(f"FFmpeg failed with exit code {exc.returncode}.") from exc
+
+
+def upload_release_asset(path):
+    token = os.getenv("GITHUB_TOKEN")
+    repository = os.getenv("GITHUB_REPOSITORY")
+    tag = os.getenv("RELEASE_TAG")
+    if not token or not repository or not tag:
+        raise RuntimeError("GITHUB_TOKEN, GITHUB_REPOSITORY and RELEASE_TAG are required for downloads.")
+    owner, name = repository.split("/", 1)
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "Jyotirling-Shivmath-Shorts-Creator"
+    }
+    request = Request(
+        f"https://api.github.com/repos/{owner}/{name}/releases/tags/{quote(tag, safe='')}",
+        headers=headers
+    )
+    with urlopen(request, timeout=60) as response:
+        release = json.loads(response.read())
+    existing = next((a for a in release.get("assets", []) if a.get("name") == path.name), None)
+    if existing:
+        delete = Request(
+            f"https://api.github.com/repos/{owner}/{name}/releases/assets/{existing['id']}",
+            headers=headers, method="DELETE"
+        )
+        with urlopen(delete, timeout=60):
+            pass
+    upload_url = release["upload_url"].split("{", 1)[0] + "?name=" + quote(path.name)
+    upload_headers = dict(headers)
+    upload_headers["Content-Type"] = "application/zip"
+    upload = Request(upload_url, data=path.read_bytes(), headers=upload_headers, method="POST")
+    with urlopen(upload, timeout=300) as response:
+        response.read()
+    print(f"DOWNLOAD READY: {path.name} ({path.stat().st_size / (1024*1024):.2f} MB)", flush=True)
+
+
+def make_zip(zip_path, files):
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
+        for file in files:
+            archive.write(file, file.name)
 
 
 def get_video_duration(path):
@@ -190,9 +239,9 @@ def main():
         raise RuntimeError("Shorts संख्या 1–10 और अवधि 5–60 सेकंड के बीच रखें।")
 
     source_duration = get_video_duration(VIDEO)
-    print(f"Source video duration: {source_duration:.3f} seconds")
+    print(f"Source video duration: {source_duration:.3f} seconds", flush=True)
     clips = load_and_validate_manifest(source_duration, count, minimum, maximum)
-    print(f"Manifest validated: {len(clips)} Shorts; no transcript or AI API required.")
+    print(f"Manifest validated: {len(clips)} Shorts; no transcript or AI API required.", flush=True)
 
     if OUTPUT.exists():
         for old_file in OUTPUT.iterdir():
@@ -221,27 +270,34 @@ def main():
             "force_style='FontName=Noto Sans Devanagari,Bold=1,FontSize=22,"
             "Outline=3,Shadow=1,Alignment=2,MarginV=190'"
         )
-        video_filter = (
-            "split=2[bg][fg];"
-            "[bg]scale=1080:1920:force_original_aspect_ratio=increase,"
-            "crop=1080:1920,boxblur=28:12[blur];"
-            "[fg]scale=1080:608:force_original_aspect_ratio=decrease[main];"
-            "[blur][main]overlay=(W-w)/2:(H-h)/2,"
-            + subtitle_filter
-        )
+        video_filter = subtitle_filter
 
         print(
             f"Creating Short {index}/{count}: "
-            f"{start:.2f}s–{end:.2f}s ({duration:.2f}s)"
+            f"{start:.2f}s–{end:.2f}s ({duration:.2f}s)", flush=True
         )
         run([
-            "ffmpeg", "-y", "-i", str(VIDEO), "-ss", f"{start:.3f}",
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "warning", "-ss", f"{start:.3f}", "-i", str(VIDEO),
             "-t", f"{duration:.3f}", "-vf", video_filter,
             "-map", "0:v:0", "-map", "0:a:0?",
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "22", "-threads", "2",
             "-c:a", "aac", "-movflags", "+faststart", str(mp4_path)
         ])
         validate_video(mp4_path)
+        size_bytes = mp4_path.stat().st_size
+        short_meta_path = OUTPUT / f"short_{index:02d}_metadata.json"
+        short_meta_path.write_text(json.dumps({
+            "short_number": index, "title": clip["title"], "description": clip["description"],
+            "video_file": mp4_path.name, "subtitle_file": srt_path.name, "size_bytes": size_bytes
+        }, ensure_ascii=False, indent=2), encoding="utf-8")
+        individual_zip = OUTPUT / f"short_{index:02d}_package.zip"
+        make_zip(individual_zip, [mp4_path, srt_path, short_meta_path])
+        upload_release_asset(individual_zip)
+        print(
+            f"COMPLETED Short {index}/{count} | {index} done | {count-index} remaining | "
+            f"{round(index*100/count)}% | {mp4_path.name} | {size_bytes/(1024*1024):.2f} MB",
+            flush=True
+        )
 
         manifest["shorts"].append({
             "file": mp4_path.name,
@@ -258,12 +314,9 @@ def main():
     (OUTPUT / "metadata.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    with zipfile.ZipFile("youtube_shorts_package.zip", "w", zipfile.ZIP_DEFLATED) as archive:
-        for file in sorted(OUTPUT.iterdir()):
-            if file.is_file():
-                archive.write(file, file.name)
-
-    print(f"{count} Shorts सफलतापूर्वक तैयार। ZIP: youtube_shorts_package.zip")
+    make_zip(Path("youtube_shorts_package.zip"), [p for p in sorted(OUTPUT.iterdir()) if p.is_file() and not p.name.endswith("_package.zip")])
+    upload_release_asset(Path("youtube_shorts_package.zip"))
+    print(f"{count} Shorts सफलतापूर्वक तैयार। ZIP: youtube_shorts_package.zip", flush=True)
 
 
 if __name__ == "__main__":
