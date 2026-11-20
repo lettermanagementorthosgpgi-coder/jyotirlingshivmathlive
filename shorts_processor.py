@@ -224,7 +224,9 @@ def load_and_validate_manifest(source_duration, count, minimum, maximum):
             "title": title,
             "description": description,
             "subtitles": clean_subtitles,
-            "chapter_label": chapter_label
+            "chapter_label": chapter_label,
+            "hashtags": item.get("hashtags"),
+            "tags": item.get("tags")
         })
 
     ordered = sorted(validated, key=lambda clip: clip["start_seconds"])
@@ -247,6 +249,57 @@ def write_srt(path, subtitles):
         ])
     path.write_text("\n".join(lines), encoding="utf-8")
 
+
+def _seo_values(value, defaults, prefix=""):
+    if value is None or value == "":
+        values = list(defaults)
+    elif isinstance(value, str):
+        values = re.split(r"[,\\n]+", value)
+    elif isinstance(value, list):
+        values = value
+    else:
+        raise RuntimeError("SEO hashtags/tags manifest में string या list होने चाहिए।")
+    cleaned = []
+    for item in values:
+        item = str(item).strip()
+        if not item:
+            continue
+        if prefix and not item.startswith(prefix):
+            item = prefix + item.lstrip("#")
+        if item not in cleaned:
+            cleaned.append(item)
+    return cleaned
+
+
+def write_seo_file(path, clip):
+    hashtags = _seo_values(
+        clip.get("hashtags"),
+        ["#शिवपुराण", "#शिवकथा", "#JyotirlingShivmath", "#ShivPuran", "#SanatanDharma"],
+        "#"
+    )
+    default_tags = [
+        "शिव पुराण", "शिवपुराण कथा", "शिव कथा", "भगवान शिव",
+        "ज्योतिर्लिंग शिवमठ", "बरौली लखनऊ", "Jyotirling Shivmath",
+        "Shiv Puran", "Shiv Purana", "Lord Shiva", "Sanatan Dharma",
+        "Hindu mythology", "Indian spirituality", "Hindi spiritual discourse"
+    ]
+    if clip.get("chapter_label"):
+        default_tags.extend([clip["chapter_label"], clip["chapter_label"].replace("—", " ").strip()])
+    tags = _seo_values(clip.get("tags"), default_tags)
+    description = clip["description"].rstrip()
+    if hashtags:
+        description += "\\n\\n" + " ".join(hashtags)
+    content = (
+        "YOUTUBE TITLE\\n"
+        + clip["title"] + "\\n\\n"
+        + "YOUTUBE DESCRIPTION (copy and paste)\\n"
+        + description + "\\n\\n"
+        + "HASHTAGS\\n"
+        + " ".join(hashtags) + "\\n\\n"
+        + "YOUTUBE TAGS — LOCAL + INTERNATIONAL (comma-separated)\\n"
+        + ", ".join(tags) + "\\n"
+    )
+    path.write_text(content, encoding="utf-8")
 
 
 
@@ -533,13 +586,24 @@ def main():
         layer_dir.rmdir()
         validate_video(mp4_path)
         size_bytes = mp4_path.stat().st_size
+        seo_path = OUTPUT / f"short_{index:02d}_SEO.txt"
+        write_seo_file(seo_path, clip)
         short_meta_path = OUTPUT / f"short_{index:02d}_metadata.json"
         short_meta_path.write_text(json.dumps({
             "short_number": index, "title": clip["title"], "description": clip["description"],
+            "hashtags": _seo_values(clip.get("hashtags"),
+                ["#शिवपुराण", "#शिवकथा", "#JyotirlingShivmath", "#ShivPuran", "#SanatanDharma"], "#"),
+            "tags": _seo_values(clip.get("tags"), [
+                "शिव पुराण", "शिवपुराण कथा", "शिव कथा", "भगवान शिव",
+                "ज्योतिर्लिंग शिवमठ", "बरौली लखनऊ", "Jyotirling Shivmath",
+                "Shiv Puran", "Shiv Purana", "Lord Shiva", "Sanatan Dharma",
+                "Hindu mythology", "Indian spirituality", "Hindi spiritual discourse"
+            ]),
+            "seo_file": seo_path.name,
             "video_file": mp4_path.name, "subtitle_file": srt_path.name, "size_bytes": size_bytes
         }, ensure_ascii=False, indent=2), encoding="utf-8")
         individual_zip = OUTPUT / f"short_{index:02d}_package.zip"
-        make_zip(individual_zip, [mp4_path, srt_path, short_meta_path])
+        make_zip(individual_zip, [mp4_path, srt_path, short_meta_path, seo_path])
         upload_release_asset(individual_zip)
         print(
             f"COMPLETED Short {index}/{count} | {index} done | {count-index} remaining | "
@@ -553,7 +617,16 @@ def main():
             "start_seconds": start,
             "end_seconds": end,
             "title": clip["title"],
-            "description": clip["description"]
+            "description": clip["description"],
+            "seo_file": f"short_{index:02d}_SEO.txt",
+            "hashtags": _seo_values(clip.get("hashtags"),
+                ["#शिवपुराण", "#शिवकथा", "#JyotirlingShivmath", "#ShivPuran", "#SanatanDharma"], "#"),
+            "tags": _seo_values(clip.get("tags"), [
+                "शिव पुराण", "शिवपुराण कथा", "शिव कथा", "भगवान शिव",
+                "ज्योतिर्लिंग शिवमठ", "बरौली लखनऊ", "Jyotirling Shivmath",
+                "Shiv Puran", "Shiv Purana", "Lord Shiva", "Sanatan Dharma",
+                "Hindu mythology", "Indian spirituality", "Hindi spiritual discourse"
+            ])
         })
 
     if len(manifest["shorts"]) != count:
