@@ -88,19 +88,28 @@ def get_video_duration(path):
 
 def validate_video(path):
     result = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type",
+        ["ffprobe", "-v", "error", "-show_entries",
+         "stream=codec_type,codec_name,pix_fmt,profile,sample_rate,channels",
          "-of", "json", str(path)],
         capture_output=True, text=True
     )
     if result.returncode:
         raise RuntimeError(f"MP4 validation failed: {path.name}")
-    kinds = {
-        stream.get("codec_type")
-        for stream in json.loads(result.stdout).get("streams", [])
-    }
-    if "video" not in kinds or "audio" not in kinds:
+    streams = json.loads(result.stdout).get("streams", [])
+    video = next((s for s in streams if s.get("codec_type") == "video"), None)
+    audio = next((s for s in streams if s.get("codec_type") == "audio"), None)
+    if not video or not audio:
         raise RuntimeError(
             f"{path.name} has no valid video/audio stream; refusing to package it."
+        )
+    if video.get("codec_name") != "h264" or video.get("pix_fmt") != "yuv420p":
+        raise RuntimeError(
+            f"{path.name} is not player-compatible H.264 yuv420p "
+            f"(codec={video.get('codec_name')}, pix_fmt={video.get('pix_fmt')})."
+        )
+    if audio.get("codec_name") != "aac":
+        raise RuntimeError(
+            f"{path.name} audio is not AAC (codec={audio.get('codec_name')})."
         )
 
 
@@ -376,7 +385,9 @@ def main():
             "-map", f"[{previous_video}]", "-map", "0:a:0?",
             "-t", f"{duration:.3f}",
             "-c:v", "libx264", "-preset", "ultrafast", "-crf", "22", "-threads", "2",
-            "-c:a", "aac", "-movflags", "+faststart", str(mp4_path)
+            "-profile:v", "high", "-level:v", "4.1", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-profile:a", "aac_low", "-ar", "48000", "-ac", "2",
+            "-movflags", "+faststart", str(mp4_path)
         ])
 
         print(
