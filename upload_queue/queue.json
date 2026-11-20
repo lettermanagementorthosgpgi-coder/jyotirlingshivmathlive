@@ -26,7 +26,11 @@
       "asset_id": 770814625,
       "asset_name": "short_03_package.zip",
       "scheduled_at": "2026-11-20T10:29:00.000Z",
-      "status": "uploading"
+      "status": "published",
+      "youtube_video_id": "Smg9mJJaMRk",
+      "youtube_url": "https://www.youtube.com/watch?v=Smg9mJJaMRk",
+      "processed_at": "2026-11-20T10:37:58.765454+00:00",
+      "message": "Uploaded Public."
     },
     {
       "id": "6580c53b-807d-4df5-8d46-020d53fd715e",
