@@ -293,15 +293,15 @@ def render_branding_png(path, chapter_label="", width=720, height=1280):
         label_font = ImageFont.truetype(latin_font_path, 17)
         centered(chapter_label[:65], label_font, 153, gold, 2)
 
-    # Restore the dark lower nameplate from the earlier approved design.
-    draw.rounded_rectangle((18, 1125, width - 18, 1262), radius=22,
-                           fill=(28, 18, 10, 225),
-                           outline=(245, 211, 139, 230), width=3)
-    draw.rounded_rectangle((27, 1134, width - 27, 1253), radius=17,
-                           outline=(226, 165, 76, 180), width=1)
-    name_font = ImageFont.truetype(latin_font_path, 25)
-    role_font = ImageFont.truetype(latin_font_path, 19)
-    centered("RAJESH KUMAR TIWARI", name_font, 1153, gold, 2)
+    # Prominent black lower nameplate, matching the previously approved look.
+    draw.rounded_rectangle((18, 1115, width - 18, 1262), radius=22,
+                           fill=(0, 0, 0, 242),
+                           outline=(245, 211, 139, 240), width=3)
+    draw.rounded_rectangle((27, 1124, width - 27, 1253), radius=17,
+                           outline=(226, 165, 76, 200), width=1)
+    name_font = ImageFont.truetype(latin_font_path, 32)
+    role_font = ImageFont.truetype(latin_font_path, 24)
+    centered("RAJESH KUMAR TIWARI", name_font, 1143, gold, 2)
     centered("Mahant Jyotirling Shivmath", role_font, 1198, ivory, 2)
 
     # Keep the same delicate perimeter frame.
