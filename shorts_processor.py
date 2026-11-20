@@ -251,54 +251,40 @@ def write_srt(path, subtitles):
 
 
 def render_branding_png(path, chapter_label="", width=720, height=1280):
-    """Create a reusable, fixed saffron-and-gold Shivmath brand frame."""
+    """Transparent branding overlay; the source-video background remains continuous."""
     image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
-    font_path = "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf"
     latin_font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
     gold = (245, 211, 139, 255)
     ivory = (255, 248, 229, 255)
-    dark = (34, 25, 18, 218)
-    saffron = (153, 73, 24, 235)
+    shadow = (28, 18, 10, 220)
 
-    # Fixed top identity banner.
-    draw.rounded_rectangle((18, 18, width - 18, 145), radius=22,
-                           fill=dark, outline=gold, width=4)
-    draw.rounded_rectangle((27, 27, width - 27, 136), radius=17,
-                           outline=(226, 165, 76, 220), width=2)
-    header_font = ImageFont.truetype(font_path, 30, layout_engine=ImageFont.Layout.RAQM)
-    sub_font = ImageFont.truetype(latin_font_path, 20)
-    for label, font, y, color in [
-        ("ॐ JYOTIRLING SHIVMATH", header_font, 42, gold),
-        ("BARAULI  •  LUCKNOW", sub_font, 88, ivory),
-    ]:
-        bounds = draw.textbbox((0, 0), label, font=font, stroke_width=0)
+    def centered(label, font, y, fill, stroke=2):
+        bounds = draw.textbbox((0, 0), label, font=font, stroke_width=stroke)
         x = (width - (bounds[2] - bounds[0])) / 2
-        draw.text((x, y), label, font=font, fill=color, language="hi")
+        draw.text((x, y), label, font=font, fill=fill,
+                  stroke_width=stroke, stroke_fill=shadow)
 
-    # Optional per-Short book/chapter label, supplied by the manifest.
+    # No solid panels: all unused pixels remain transparent, revealing the
+    # original video/background so the layout does not look like a pasted frame.
+    om_font = ImageFont.truetype(latin_font_path, 27)
+    brand_font = ImageFont.truetype(latin_font_path, 17)
+    centered("OM NAMAH SHIVAY", om_font, 30, gold, 2)
+    centered("JYOTIRLING SHIVMATH  •  BARAULI  •  LUCKNOW",
+             brand_font, 79, ivory, 2)
+
     if chapter_label:
-        label_font = ImageFont.truetype(font_path, 18, layout_engine=ImageFont.Layout.RAQM)
-        label = chapter_label[:70]
-        draw.rounded_rectangle((42, 158, width - 42, 202), radius=12,
-                               fill=saffron, outline=gold, width=2)
-        bounds = draw.textbbox((0, 0), label, font=label_font)
-        x = (width - (bounds[2] - bounds[0])) / 2
-        draw.text((x, 166), label, font=label_font, fill=ivory, language="hi")
+        label_font = ImageFont.truetype(latin_font_path, 17)
+        centered(chapter_label[:65], label_font, 153, gold, 2)
 
-    # Fixed lower identity banner, kept within mobile safe margins.
-    draw.rounded_rectangle((18, 1125, width - 18, 1262), radius=22,
-                           fill=dark, outline=gold, width=4)
-    name_font = ImageFont.truetype(latin_font_path, 25)
-    role_font = ImageFont.truetype(latin_font_path, 19)
-    for label, font, y, color in [
-        ("RAJESH KUMAR TIWARI", name_font, 1153, gold),
-        ("Mahant Jyotirling Shivmath", role_font, 1198, ivory),
-    ]:
-        bounds = draw.textbbox((0, 0), label, font=font)
-        x = (width - (bounds[2] - bounds[0])) / 2
-        draw.text((x, y), label, font=font, fill=color)
+    name_font = ImageFont.truetype(latin_font_path, 24)
+    role_font = ImageFont.truetype(latin_font_path, 18)
+    centered("RAJESH KUMAR TIWARI", name_font, 1150, gold, 2)
+    centered("Mahant Jyotirling Shivmath", role_font, 1194, ivory, 2)
 
+    # A fine, open gold frame only; no opaque background blocks.
+    draw.rounded_rectangle((12, 12, width - 12, height - 12), radius=18,
+                           outline=(245, 211, 139, 150), width=2)
     image.save(path)
 
 
