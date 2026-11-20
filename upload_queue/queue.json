@@ -18,7 +18,11 @@
       "asset_id": 770812515,
       "asset_name": "short_02_package.zip",
       "scheduled_at": "2026-11-20T10:34:00.000Z",
-      "status": "uploading"
+      "status": "published",
+      "youtube_video_id": "VIFrrfOCH0A",
+      "youtube_url": "https://www.youtube.com/watch?v=VIFrrfOCH0A",
+      "processed_at": "2026-11-20T10:38:05.063371+00:00",
+      "message": "Uploaded Public."
     },
     {
       "id": "273760d8-2d1b-4f98-8185-df862012cf6c",
