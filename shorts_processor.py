@@ -6,6 +6,8 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 from urllib.parse import quote
+import re
+from PIL import Image, ImageDraw, ImageFont, features
 
 INPUT = Path("shorts_input")
 VIDEO = INPUT / "source.mp4"
@@ -235,6 +237,73 @@ def write_srt(path, subtitles):
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
+
+
+def render_subtitle_png(path, text, width=720, height=1280):
+    """Render Devanagari with HarfBuzz/FriBidi through Pillow's RAQM engine."""
+    if not features.check_feature("raqm"):
+        raise RuntimeError(
+            "Pillow RAQM support is required for correct Hindi shaping "
+            "(matras and conjunct letters)."
+        )
+    font_path = "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf"
+    if not Path(font_path).is_file():
+        raise RuntimeError(f"Required Hindi font not found: {font_path}")
+
+    image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    font_size = 64
+    max_text_width = width - 60
+    words = text.split()
+
+    while font_size >= 44:
+        font = ImageFont.truetype(
+            font_path, font_size, layout_engine=ImageFont.Layout.RAQM
+        )
+        lines = []
+        current = ""
+        fits = True
+        for word in words:
+            candidate = f"{current} {word}".strip()
+            if draw.textlength(candidate, font=font, language="hi") <= max_text_width:
+                current = candidate
+            else:
+                if not current:
+                    fits = False
+                    break
+                lines.append(current)
+                current = word
+                if draw.textlength(current, font=font, language="hi") > max_text_width:
+                    fits = False
+                    break
+        if fits:
+            if current:
+                lines.append(current)
+            line_height = font_size + 18
+            if len(lines) <= 4 and len(lines) * line_height <= 360:
+                break
+        font_size -= 2
+    else:
+        raise RuntimeError("Hindi subtitle is too long to render clearly.")
+
+    y = 120
+    for line in lines:
+        bounds = draw.textbbox(
+            (0, 0), line, font=font, stroke_width=5, language="hi"
+        )
+        line_width = bounds[2] - bounds[0]
+        x = (width - line_width) / 2 - bounds[0]
+        draw.text(
+            (x, y - bounds[1]), line, font=font,
+            fill=(255, 255, 255, 255),
+            stroke_width=5, stroke_fill=(0, 0, 0, 255),
+            language="hi"
+        )
+        y += line_height
+
+    image.save(path)
+
+
 def main():
     if not VIDEO.is_file():
         raise RuntimeError("shorts_input/source.mp4 नहीं मिली। Release में source.mp4 upload करें।")
@@ -271,28 +340,53 @@ def main():
         srt_path = OUTPUT / f"short_{index:02d}.srt"
         write_srt(srt_path, clip["subtitles"])
 
-        # Keep FFmpeg's libass subtitle renderer on its default shaping mode.
-        # The installed FFmpeg build does not expose a shaping filter option.
-        # force_style is supported by the subtitles filter.
+        # Render Hindi text to transparent PNG layers with RAQM (HarfBuzz +
+        # FriBidi). This shapes Devanagari matras and conjuncts before FFmpeg
+        # composites the images; transcript wording is not spell-corrected or
+        # otherwise rewritten.
         mp4_path = OUTPUT / f"short_{index:02d}.mp4"
-        subtitle_filter = (
-            f"subtitles=filename='{srt_path.as_posix()}':"
-            "force_style='FontName=Noto Sans Devanagari,Bold=1,FontSize=22,"
-            "Outline=3,Shadow=1,Alignment=2,MarginV=190'"
-        )
-        video_filter = subtitle_filter
+        layer_dir = OUTPUT / f".subtitle_layers_{index:02d}"
+        layer_dir.mkdir(exist_ok=True)
+        ffmpeg_command = [
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "info",
+            "-stats_period", "10", "-ss", f"{start:.3f}", "-i", str(VIDEO)
+        ]
+        for cue_number, cue in enumerate(clip["subtitles"], 1):
+            layer_path = layer_dir / f"cue_{cue_number:03d}.png"
+            render_subtitle_png(layer_path, cue["text"])
+            ffmpeg_command.extend([
+                "-loop", "1", "-framerate", "25", "-i", str(layer_path)
+            ])
+
+        filter_parts = []
+        previous_video = "0:v"
+        for cue_number, cue in enumerate(clip["subtitles"], 1):
+            next_video = f"v{cue_number}"
+            input_index = cue_number
+            filter_parts.append(
+                f"[{previous_video}][{input_index}:v]"
+                f"overlay=0:0:format=auto:"
+                f"enable='between(t,{cue['start_seconds']:.3f},{cue['end_seconds']:.3f})'"
+                f"[{next_video}]"
+            )
+            previous_video = next_video
+
+        ffmpeg_command.extend([
+            "-filter_complex", ";".join(filter_parts),
+            "-map", f"[{previous_video}]", "-map", "0:a:0?",
+            "-t", f"{duration:.3f}",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "22", "-threads", "2",
+            "-c:a", "aac", "-movflags", "+faststart", str(mp4_path)
+        ])
 
         print(
             f"Creating Short {index}/{count}: "
             f"{start:.2f}s–{end:.2f}s ({duration:.2f}s)", flush=True
         )
-        run([
-            "ffmpeg", "-y", "-hide_banner", "-loglevel", "info", "-stats_period", "10", "-ss", f"{start:.3f}", "-i", str(VIDEO),
-            "-t", f"{duration:.3f}", "-vf", video_filter,
-            "-map", "0:v:0", "-map", "0:a:0?",
-            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "22", "-threads", "2",
-            "-c:a", "aac", "-movflags", "+faststart", str(mp4_path)
-        ])
+        run(ffmpeg_command)
+        for layer in layer_dir.glob("*.png"):
+            layer.unlink()
+        layer_dir.rmdir()
         validate_video(mp4_path)
         size_bytes = mp4_path.stat().st_size
         short_meta_path = OUTPUT / f"short_{index:02d}_metadata.json"
