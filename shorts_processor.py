@@ -177,6 +177,7 @@ def load_and_validate_manifest(source_duration, count, minimum, maximum):
             )
 
         clip_duration = end - start
+        chapter_label = str(item.get("chapter_label", item.get("book_label", ""))).strip()
         clean_subtitles = []
         for cue_number, cue in enumerate(subtitles, 1):
             if not isinstance(cue, dict):
@@ -222,7 +223,8 @@ def load_and_validate_manifest(source_duration, count, minimum, maximum):
             "end_seconds": end,
             "title": title,
             "description": description,
-            "subtitles": clean_subtitles
+            "subtitles": clean_subtitles,
+            "chapter_label": chapter_label
         })
 
     ordered = sorted(validated, key=lambda clip: clip["start_seconds"])
@@ -246,6 +248,58 @@ def write_srt(path, subtitles):
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
+
+
+def render_branding_png(path, chapter_label="", width=720, height=1280):
+    """Create a reusable, fixed saffron-and-gold Shivmath brand frame."""
+    image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    font_path = "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf"
+    latin_font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    gold = (245, 211, 139, 255)
+    ivory = (255, 248, 229, 255)
+    dark = (34, 25, 18, 218)
+    saffron = (153, 73, 24, 235)
+
+    # Fixed top identity banner.
+    draw.rounded_rectangle((18, 18, width - 18, 145), radius=22,
+                           fill=dark, outline=gold, width=4)
+    draw.rounded_rectangle((27, 27, width - 27, 136), radius=17,
+                           outline=(226, 165, 76, 220), width=2)
+    header_font = ImageFont.truetype(latin_font_path,  30)
+    sub_font = ImageFont.truetype(latin_font_path, 20)
+    for label, font, y, color in [
+        ("ॐ JYOTIRLING SHIVMATH", header_font, 42, gold),
+        ("BARAULI  •  LUCKNOW", sub_font, 88, ivory),
+    ]:
+        bounds = draw.textbbox((0, 0), label, font=font, stroke_width=0)
+        x = (width - (bounds[2] - bounds[0])) / 2
+        draw.text((x, y), label, font=font, fill=color)
+
+    # Optional per-Short book/chapter label, supplied by the manifest.
+    if chapter_label:
+        label_font = ImageFont.truetype(latin_font_path, 18)
+        label = chapter_label[:70]
+        draw.rounded_rectangle((42, 158, width - 42, 202), radius=12,
+                               fill=saffron, outline=gold, width=2)
+        bounds = draw.textbbox((0, 0), label, font=label_font)
+        x = (width - (bounds[2] - bounds[0])) / 2
+        draw.text((x, 166), label, font=label_font, fill=ivory)
+
+    # Fixed lower identity banner, kept within mobile safe margins.
+    draw.rounded_rectangle((18, 1125, width - 18, 1262), radius=22,
+                           fill=dark, outline=gold, width=4)
+    name_font = ImageFont.truetype(latin_font_path, 25)
+    role_font = ImageFont.truetype(latin_font_path, 19)
+    for label, font, y, color in [
+        ("RAJESH KUMAR TIWARI", name_font, 1153, gold),
+        ("Mahant, Jyotirling Shivmath", role_font, 1198, ivory),
+    ]:
+        bounds = draw.textbbox((0, 0), label, font=font)
+        x = (width - (bounds[2] - bounds[0])) / 2
+        draw.text((x, y), label, font=font, fill=color)
+
+    image.save(path)
 
 
 def render_subtitle_png(path, text, width=720, height=1280):
@@ -295,7 +349,7 @@ def render_subtitle_png(path, text, width=720, height=1280):
     else:
         raise RuntimeError("Hindi subtitle is too long to render clearly.")
 
-    y = 120
+    y = 735
     for line in lines:
         bounds = draw.textbbox(
             (0, 0), line, font=font, stroke_width=5, language="hi"
@@ -356,9 +410,12 @@ def main():
         mp4_path = OUTPUT / f"short_{index:02d}.mp4"
         layer_dir = OUTPUT / f".subtitle_layers_{index:02d}"
         layer_dir.mkdir(exist_ok=True)
+        brand_path = layer_dir / "fixed_branding.png"
+        render_branding_png(brand_path, clip.get("chapter_label", ""))
         ffmpeg_command = [
             "ffmpeg", "-y", "-hide_banner", "-loglevel", "info",
-            "-stats_period", "10", "-ss", f"{start:.3f}", "-i", str(VIDEO)
+            "-stats_period", "10", "-ss", f"{start:.3f}", "-i", str(VIDEO),
+            "-loop", "1", "-framerate", "25", "-i", str(brand_path)
         ]
         for cue_number, cue in enumerate(clip["subtitles"], 1):
             layer_path = layer_dir / f"cue_{cue_number:03d}.png"
@@ -367,11 +424,11 @@ def main():
                 "-loop", "1", "-framerate", "25", "-i", str(layer_path)
             ])
 
-        filter_parts = []
-        previous_video = "0:v"
+        filter_parts = ["[0:v][1:v]overlay=0:0:format=auto[vbrand]"]
+        previous_video = "vbrand"
         for cue_number, cue in enumerate(clip["subtitles"], 1):
             next_video = f"v{cue_number}"
-            input_index = cue_number
+            input_index = cue_number + 1
             filter_parts.append(
                 f"[{previous_video}][{input_index}:v]"
                 f"overlay=0:0:format=auto:"
