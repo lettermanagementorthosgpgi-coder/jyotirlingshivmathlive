@@ -11,6 +11,78 @@
       "youtube_url": "https://www.youtube.com/watch?v=u34-Ubr2y5k",
       "processed_at": "2026-11-20T09:38:47.052078+00:00",
       "message": "Uploaded Public."
+    },
+    {
+      "id": "b7c16f97-7814-49a3-b563-872347b163b2",
+      "release_tag": "20112026",
+      "asset_id": 770812515,
+      "asset_name": "short_02_package.zip",
+      "scheduled_at": "2026-11-20T10:34:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "273760d8-2d1b-4f98-8185-df862012cf6c",
+      "release_tag": "20112026",
+      "asset_id": 770814625,
+      "asset_name": "short_03_package.zip",
+      "scheduled_at": "2026-11-20T10:29:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "6580c53b-807d-4df5-8d46-020d53fd715e",
+      "release_tag": "20112026",
+      "asset_id": 770817434,
+      "asset_name": "short_04_package.zip",
+      "scheduled_at": "2026-11-20T11:12:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "91070890-b555-46e7-9512-ca04496c13f7",
+      "release_tag": "20112026",
+      "asset_id": 770820685,
+      "asset_name": "short_05_package.zip",
+      "scheduled_at": "2026-11-20T12:12:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "dfd42b8a-c775-4ee9-ab1f-42a076be6b6d",
+      "release_tag": "20112026",
+      "asset_id": 770822890,
+      "asset_name": "short_06_package.zip",
+      "scheduled_at": "2026-11-20T13:12:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "c59af34a-dd20-4f56-97a2-fa0d428e5f28",
+      "release_tag": "20112026",
+      "asset_id": 770825746,
+      "asset_name": "short_07_package.zip",
+      "scheduled_at": "2026-11-20T14:12:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "1b8c4490-c634-4e67-9189-cd496bdafe46",
+      "release_tag": "20112026",
+      "asset_id": 770828968,
+      "asset_name": "short_08_package.zip",
+      "scheduled_at": "2026-11-20T15:12:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "c2df1a5b-4712-4dba-87b1-c21c5374dd2f",
+      "release_tag": "20112026",
+      "asset_id": 768373406,
+      "asset_name": "short_09_package.zip",
+      "scheduled_at": "2026-11-20T16:12:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "9545cbe4-0edb-48ab-9a82-a1f17ca68f17",
+      "release_tag": "20112026",
+      "asset_id": 768374497,
+      "asset_name": "short_10_package.zip",
+      "scheduled_at": "2026-11-20T17:12:00.000Z",
+      "status": "pending"
     }
   ]
 }
