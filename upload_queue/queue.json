@@ -78,7 +78,11 @@
       "asset_id": 770825746,
       "asset_name": "short_07_package.zip",
       "scheduled_at": "2026-11-20T14:12:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "rg3i9GUNSC8",
+      "youtube_url": "https://www.youtube.com/watch?v=rg3i9GUNSC8",
+      "processed_at": "2026-11-20T10:38:30.548910+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "1b8c4490-c634-4e67-9189-cd496bdafe46",
