@@ -251,38 +251,60 @@ def write_srt(path, subtitles):
 
 
 def render_branding_png(path, chapter_label="", width=720, height=1280):
-    """Transparent branding overlay; the source-video background remains continuous."""
+    """Render prominent Hindi temple branding over the source video."""
     image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     latin_font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    hindi_font_path = "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf"
     gold = (245, 211, 139, 255)
-    ivory = (255, 248, 229, 255)
-    shadow = (28, 18, 10, 220)
+    ivory = (255, 250, 235, 255)
+    shadow = (25, 16, 10, 235)
+    saffron = (224, 126, 35, 255)
 
-    def centered(label, font, y, fill, stroke=2):
-        bounds = draw.textbbox((0, 0), label, font=font, stroke_width=stroke)
+    def centered(label, font, y, fill, stroke=2, stroke_fill=shadow, language=None):
+        bounds = draw.textbbox((0, 0), label, font=font, stroke_width=stroke,
+                               language=language)
         x = (width - (bounds[2] - bounds[0])) / 2
         draw.text((x, y), label, font=font, fill=fill,
-                  stroke_width=stroke, stroke_fill=shadow)
+                  stroke_width=stroke, stroke_fill=stroke_fill,
+                  language=language)
 
-    # No solid panels: all unused pixels remain transparent, revealing the
-    # original video/background so the layout does not look like a pasted frame.
-    om_font = ImageFont.truetype(latin_font_path, 27)
-    brand_font = ImageFont.truetype(latin_font_path, 17)
-    centered("OM NAMAH SHIVAY", om_font, 30, gold, 2)
-    centered("JYOTIRLING SHIVMATH  •  BARAULI  •  LUCKNOW",
-             brand_font, 79, ivory, 2)
+    # Prominent devotional heading: bright ivory with saffron outline,
+    # larger than before so it remains clear over varied footage.
+    om_font = ImageFont.truetype(latin_font_path, 42)
+    centered("OM NAMAH SHIVAY", om_font, 25, ivory, 3, saffron)
+
+    # One-line Hindi identity. Start at 4x the former 17px size and
+    # reduce only as much as necessary to keep the full line inside 720px.
+    hindi_label = "ज्योतिर्लिंग शिवमठ • बरौली • लखनऊ"
+    font_size = 68
+    while font_size > 24:
+        brand_font = ImageFont.truetype(
+            hindi_font_path, font_size, layout_engine=ImageFont.Layout.RAQM
+        )
+        bounds = draw.textbbox((0, 0), hindi_label, font=brand_font,
+                               stroke_width=2, language="hi")
+        if bounds[2] - bounds[0] <= width - 28:
+            break
+        font_size -= 2
+    centered(hindi_label, brand_font, 83, gold, 2, shadow, "hi")
 
     if chapter_label:
         label_font = ImageFont.truetype(latin_font_path, 17)
         centered(chapter_label[:65], label_font, 153, gold, 2)
 
-    name_font = ImageFont.truetype(latin_font_path, 24)
-    role_font = ImageFont.truetype(latin_font_path, 18)
-    centered("RAJESH KUMAR TIWARI", name_font, 1150, gold, 2)
-    centered("Mahant Jyotirling Shivmath", role_font, 1194, ivory, 2)
+    # Restore the dark lower nameplate from the earlier approved design.
+    draw.rounded_rectangle((18, 1125, width - 18, 1262), radius=22,
+                           fill=(28, 18, 10, 225),
+                           outline=(245, 211, 139, 230), width=3)
+    draw.rounded_rectangle((27, 1134, width - 27, 1253), radius=17,
+                           outline=(226, 165, 76, 180), width=1)
+    name_font = ImageFont.truetype(latin_font_path, 25)
+    role_font = ImageFont.truetype(latin_font_path, 19)
+    centered("RAJESH KUMAR TIWARI", name_font, 1153, gold, 2)
+    centered("Mahant Jyotirling Shivmath", role_font, 1198, ivory, 2)
 
-    # A fine, open gold frame only; no opaque background blocks.
+    # Keep the same delicate perimeter frame.
     draw.rounded_rectangle((12, 12, width - 12, height - 12), radius=18,
                            outline=(245, 211, 139, 150), width=2)
     image.save(path)
