@@ -70,9 +70,21 @@ def main():
         future=(scheduled-now).total_seconds()>120
         status={"privacyStatus":"private" if future else "public"}
         if future: status["publishAt"]=scheduled.isoformat().replace("+00:00","Z")
+        description=str(meta.get("description",""))
+        hashtags=meta.get("hashtags",[])
+        if hashtags:
+          hashtag_line=" ".join(str(x) for x in hashtags)
+          if hashtag_line not in description:
+            description=(description+"\\n\\n"+hashtag_line).strip()
+        tags=[]
+        used=0
+        for tag in meta.get("tags",[]):
+          value=str(tag).strip()
+          if value and used+len(value)+(1 if tags else 0)<=500:
+            tags.append(value); used+=len(value)+(1 if len(tags)>1 else 0)
         snippet={"title":str(meta.get("title","Jyotirling Shivmath"))[:100],
-          "description":str(meta.get("description",""))[:5000],
-          "tags":[str(x)[:500] for x in meta.get("tags",[])][:500],
+          "description":description[:5000],
+          "tags":tags,
           "categoryId":"22"}
         request=yt.videos().insert(part="snippet,status",body={"snippet":snippet,"status":status},
           media_body=MediaIoBaseUpload(io.BytesIO(video_bytes),mimetype="video/mp4",resumable=True))
