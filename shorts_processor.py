@@ -254,7 +254,7 @@ def _seo_values(value, defaults, prefix=""):
     if value is None or value == "":
         values = list(defaults)
     elif isinstance(value, str):
-        values = re.split(r"[,\\n]+", value)
+        values = re.split(r"[,\n]+", value)
     elif isinstance(value, list):
         values = value
     else:
@@ -288,16 +288,16 @@ def write_seo_file(path, clip):
     tags = _seo_values(clip.get("tags"), default_tags)
     description = clip["description"].rstrip()
     if hashtags:
-        description += "\\n\\n" + " ".join(hashtags)
+        description += "\n\n" + " ".join(hashtags)
     content = (
-        "YOUTUBE TITLE\\n"
-        + clip["title"] + "\\n\\n"
-        + "YOUTUBE DESCRIPTION (copy and paste)\\n"
-        + description + "\\n\\n"
-        + "HASHTAGS\\n"
-        + " ".join(hashtags) + "\\n\\n"
-        + "YOUTUBE TAGS — LOCAL + INTERNATIONAL (comma-separated)\\n"
-        + ", ".join(tags) + "\\n"
+        "YOUTUBE TITLE\n"
+        + clip["title"] + "\n\n"
+        + "YOUTUBE DESCRIPTION (copy and paste)\n"
+        + description + "\n\n"
+        + "HASHTAGS\n"
+        + " ".join(hashtags) + "\n\n"
+        + "YOUTUBE TAGS — LOCAL + INTERNATIONAL (comma-separated)\n"
+        + ", ".join(tags) + "\n"
     )
     path.write_text(content, encoding="utf-8")
 
