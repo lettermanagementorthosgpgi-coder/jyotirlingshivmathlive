@@ -276,7 +276,7 @@ def render_branding_png(path, chapter_label="", width=720, height=1280):
 
     # One-line Hindi identity. Start at 4x the former 17px size and
     # reduce only as much as necessary to keep the full line inside 720px.
-    hindi_label = "ज्योतिर्लिंग शिवमठ • बरौली • लखनऊ"
+    hindi_label = "ज्योतिर्लिंग शिवमठ — बरौली — लखनऊ"
     font_size = 68
     while font_size > 24:
         brand_font = ImageFont.truetype(
@@ -336,7 +336,7 @@ def render_contact_banner(path, width=720, height=44):
 
 
 def render_contact_scroll_strip(path, height=44):
-    """Render a wide Hindi contact strip for smooth right-to-left scrolling."""
+    """Render a seamless repeating Hindi contact ticker for right-to-left scrolling."""
     if not features.check_feature("raqm"):
         raise RuntimeError("Pillow RAQM support is required for Hindi contact text.")
     text = "निःशुल्क शिवपुराण कथा के लिए संपर्क करें: 9794810005"
@@ -346,16 +346,17 @@ def render_contact_scroll_strip(path, height=44):
     probe_draw = ImageDraw.Draw(probe)
     bounds = probe_draw.textbbox((0, 0), text, font=font, stroke_width=1, language="hi")
     text_width = bounds[2] - bounds[0]
-    strip_width = text_width + 48
+    tile_width = text_width + 64
+    # Two identical tiles allow a seamless wrap-around loop.
+    strip_width = tile_width * 2
     image = Image.new("RGBA", (strip_width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((2, 2, strip_width - 2, height - 2), radius=10,
-                           fill=(0, 0, 0, 242),
-                           outline=(245, 211, 139, 235), width=2)
-    x = (strip_width - text_width) / 2 - bounds[0]
-    y = (height - (bounds[3] - bounds[1])) / 2 - bounds[1]
-    draw.text((x, y), text, font=font, fill=(255, 248, 226, 255),
-              stroke_width=1, stroke_fill=(115, 66, 20, 255), language="hi")
+    draw.rectangle((0, 0, strip_width, height), fill=(0, 0, 0, 246))
+    for tile in range(2):
+        x = tile * tile_width + (tile_width - text_width) / 2 - bounds[0]
+        y = (height - (bounds[3] - bounds[1])) / 2 - bounds[1]
+        draw.text((x, y), text, font=font, fill=(255, 248, 226, 255),
+                  stroke_width=1, stroke_fill=(115, 66, 20, 255), language="hi")
     image.save(path)
 
 
@@ -497,7 +498,7 @@ def main():
             "[0:v][1:v]overlay=0:0:format=auto[vbrand]",
             f"[vbrand][2:v]overlay=0:1066:format=auto:"
             f"enable='lt(t,3)+gte(t,{middle_end:.3f})'[vstatic]",
-            f"[vstatic][3:v]overlay=x='W-(t-3)*(W+w)/{scroll_distance:.3f}':y=1066:"
+            f"[vstatic][3:v]overlay=x='-mod((t-3)*w/2/{scroll_distance:.3f},w/2)':y=1066:"
             f"format=auto:enable='between(t,3,{middle_end:.3f})'[vcontact]"
         ]
         previous_video = "vcontact"
