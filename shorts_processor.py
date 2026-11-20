@@ -266,7 +266,7 @@ def render_branding_png(path, chapter_label="", width=720, height=1280):
                            fill=dark, outline=gold, width=4)
     draw.rounded_rectangle((27, 27, width - 27, 136), radius=17,
                            outline=(226, 165, 76, 220), width=2)
-    header_font = ImageFont.truetype(latin_font_path,  30)
+    header_font = ImageFont.truetype(font_path, 30, layout_engine=ImageFont.Layout.RAQM)
     sub_font = ImageFont.truetype(latin_font_path, 20)
     for label, font, y, color in [
         ("ॐ JYOTIRLING SHIVMATH", header_font, 42, gold),
@@ -274,17 +274,17 @@ def render_branding_png(path, chapter_label="", width=720, height=1280):
     ]:
         bounds = draw.textbbox((0, 0), label, font=font, stroke_width=0)
         x = (width - (bounds[2] - bounds[0])) / 2
-        draw.text((x, y), label, font=font, fill=color)
+        draw.text((x, y), label, font=font, fill=color, language="hi")
 
     # Optional per-Short book/chapter label, supplied by the manifest.
     if chapter_label:
-        label_font = ImageFont.truetype(latin_font_path, 18)
+        label_font = ImageFont.truetype(font_path, 18, layout_engine=ImageFont.Layout.RAQM)
         label = chapter_label[:70]
         draw.rounded_rectangle((42, 158, width - 42, 202), radius=12,
                                fill=saffron, outline=gold, width=2)
         bounds = draw.textbbox((0, 0), label, font=label_font)
         x = (width - (bounds[2] - bounds[0])) / 2
-        draw.text((x, 166), label, font=label_font, fill=ivory)
+        draw.text((x, 166), label, font=label_font, fill=ivory, language="hi")
 
     # Fixed lower identity banner, kept within mobile safe margins.
     draw.rounded_rectangle((18, 1125, width - 18, 1262), radius=22,
@@ -293,7 +293,7 @@ def render_branding_png(path, chapter_label="", width=720, height=1280):
     role_font = ImageFont.truetype(latin_font_path, 19)
     for label, font, y, color in [
         ("RAJESH KUMAR TIWARI", name_font, 1153, gold),
-        ("Mahant, Jyotirling Shivmath", role_font, 1198, ivory),
+        ("Mahant Jyotirling Shivmath", role_font, 1198, ivory),
     ]:
         bounds = draw.textbbox((0, 0), label, font=font)
         x = (width - (bounds[2] - bounds[0])) / 2
