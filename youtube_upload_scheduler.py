@@ -63,6 +63,10 @@ def main():
     if not due: print("No pending uploads."); return
     yt=youtube_client()
     for item in sorted(due,key=lambda x:x["scheduled_at"]):
+      # Persist an in-progress marker before the upload to reduce accidental duplicates on reruns.
+      item["status"]="uploading"
+      latest=gh(path)
+      save_queue(obj,latest["sha"] if latest else current["sha"])
       try:
         video_bytes,meta=download_asset(item)
         scheduled=datetime.fromisoformat(item["scheduled_at"].replace("Z","+00:00"))
@@ -100,9 +104,9 @@ def main():
       except Exception as exc:
         item["status"]="error"; item["error"]=str(exc)[:1500]
         print("UPLOAD ERROR",item.get("asset_name"),str(exc))
-    # Reload latest SHA before update; queue is serialized by workflow concurrency.
-    latest=gh(path)
-    obj["queue"]=entries
-    save_queue(obj,latest["sha"] if latest else current["sha"])
+      # Persist each final state before processing the next independent Short.
+      latest=gh(path)
+      obj["queue"]=entries
+      save_queue(obj,latest["sha"] if latest else current["sha"])
 
 if __name__=="__main__": main()
