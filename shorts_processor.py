@@ -310,6 +310,55 @@ def render_branding_png(path, chapter_label="", width=720, height=1280):
     image.save(path)
 
 
+def render_contact_banner(path, width=720, height=44):
+    """Render a readable fixed contact strip using RAQM-shaped Hindi text."""
+    if not features.check_feature("raqm"):
+        raise RuntimeError("Pillow RAQM support is required for Hindi contact text.")
+    image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle((2, 2, width - 2, height - 2), radius=10,
+                           fill=(0, 0, 0, 242),
+                           outline=(245, 211, 139, 235), width=2)
+    text = "निःशुल्क शिवपुराण कथा के लिए संपर्क करें: 9794810005"
+    font_path = "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf"
+    font = ImageFont.truetype(font_path, 23, layout_engine=ImageFont.Layout.RAQM)
+    bounds = draw.textbbox((0, 0), text, font=font, stroke_width=1, language="hi")
+    text_width = bounds[2] - bounds[0]
+    if text_width > width - 18:
+        font = ImageFont.truetype(font_path, 19, layout_engine=ImageFont.Layout.RAQM)
+        bounds = draw.textbbox((0, 0), text, font=font, stroke_width=1, language="hi")
+        text_width = bounds[2] - bounds[0]
+    x = (width - text_width) / 2 - bounds[0]
+    y = (height - (bounds[3] - bounds[1])) / 2 - bounds[1]
+    draw.text((x, y), text, font=font, fill=(255, 248, 226, 255),
+              stroke_width=1, stroke_fill=(115, 66, 20, 255), language="hi")
+    image.save(path)
+
+
+def render_contact_scroll_strip(path, height=44):
+    """Render a wide Hindi contact strip for smooth right-to-left scrolling."""
+    if not features.check_feature("raqm"):
+        raise RuntimeError("Pillow RAQM support is required for Hindi contact text.")
+    text = "निःशुल्क शिवपुराण कथा के लिए संपर्क करें: 9794810005"
+    font_path = "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf"
+    font = ImageFont.truetype(font_path, 23, layout_engine=ImageFont.Layout.RAQM)
+    probe = Image.new("RGBA", (10, height), (0, 0, 0, 0))
+    probe_draw = ImageDraw.Draw(probe)
+    bounds = probe_draw.textbbox((0, 0), text, font=font, stroke_width=1, language="hi")
+    text_width = bounds[2] - bounds[0]
+    strip_width = text_width + 48
+    image = Image.new("RGBA", (strip_width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle((2, 2, strip_width - 2, height - 2), radius=10,
+                           fill=(0, 0, 0, 242),
+                           outline=(245, 211, 139, 235), width=2)
+    x = (strip_width - text_width) / 2 - bounds[0]
+    y = (height - (bounds[3] - bounds[1])) / 2 - bounds[1]
+    draw.text((x, y), text, font=font, fill=(255, 248, 226, 255),
+              stroke_width=1, stroke_fill=(115, 66, 20, 255), language="hi")
+    image.save(path)
+
+
 def render_subtitle_png(path, text, width=720, height=1280):
     """Render Devanagari with HarfBuzz/FriBidi through Pillow's RAQM engine."""
     if not features.check_feature("raqm"):
@@ -419,11 +468,17 @@ def main():
         layer_dir = OUTPUT / f".subtitle_layers_{index:02d}"
         layer_dir.mkdir(exist_ok=True)
         brand_path = layer_dir / "fixed_branding.png"
+        contact_static_path = layer_dir / "contact_static.png"
+        contact_scroll_path = layer_dir / "contact_scroll.png"
         render_branding_png(brand_path, clip.get("chapter_label", ""))
+        render_contact_banner(contact_static_path)
+        render_contact_scroll_strip(contact_scroll_path)
         ffmpeg_command = [
             "ffmpeg", "-y", "-hide_banner", "-loglevel", "info",
             "-stats_period", "10", "-ss", f"{start:.3f}", "-i", str(VIDEO),
-            "-loop", "1", "-framerate", "25", "-i", str(brand_path)
+            "-loop", "1", "-framerate", "25", "-i", str(brand_path),
+            "-loop", "1", "-framerate", "25", "-i", str(contact_static_path),
+            "-loop", "1", "-framerate", "25", "-i", str(contact_scroll_path)
         ]
         for cue_number, cue in enumerate(clip["subtitles"], 1):
             layer_path = layer_dir / f"cue_{cue_number:03d}.png"
@@ -432,11 +487,23 @@ def main():
                 "-loop", "1", "-framerate", "25", "-i", str(layer_path)
             ])
 
-        filter_parts = ["[0:v][1:v]overlay=0:0:format=auto[vbrand]"]
-        previous_video = "vbrand"
+        # Contact strip: static for the first 3 seconds, scrolls right-to-left
+        # through the middle, then stays static for the final 3 seconds.
+        middle_end = max(3.001, duration - 3.0)
+        scroll_distance = duration - 6.0
+        if scroll_distance <= 0:
+            raise RuntimeError("Contact-strip timing requires a Short longer than 6 seconds.")
+        filter_parts = [
+            "[0:v][1:v]overlay=0:0:format=auto[vbrand]",
+            f"[vbrand][2:v]overlay=0:1066:format=auto:"
+            f"enable='lt(t,3)+gte(t,{middle_end:.3f})'[vstatic]",
+            f"[vstatic][3:v]overlay=x='W-(t-3)*(W+w)/{scroll_distance:.3f}':y=1066:"
+            f"format=auto:enable='between(t,3,{middle_end:.3f})'[vcontact]"
+        ]
+        previous_video = "vcontact"
         for cue_number, cue in enumerate(clip["subtitles"], 1):
             next_video = f"v{cue_number}"
-            input_index = cue_number + 1
+            input_index = cue_number + 3
             filter_parts.append(
                 f"[{previous_video}][{input_index}:v]"
                 f"overlay=0:0:format=auto:"
