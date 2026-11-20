@@ -57,8 +57,10 @@ def main():
     obj=json.loads(base64.b64decode(current["content"]).decode("utf-8"))
     entries=obj.get("queue",[])
     now=datetime.now(timezone.utc)
-    due=[x for x in entries if x.get("status")=="pending" and datetime.fromisoformat(x["scheduled_at"].replace("Z","+00:00"))<=now]
-    if not due: print("No due uploads."); return
+    # Upload every selected pending item now, then let YouTube publish it at its chosen future time.
+    # This avoids depending on GitHub cron precision for the actual public release moment.
+    due=[x for x in entries if x.get("status")=="pending"]
+    if not due: print("No pending uploads."); return
     yt=youtube_client()
     for item in sorted(due,key=lambda x:x["scheduled_at"]):
       try:
