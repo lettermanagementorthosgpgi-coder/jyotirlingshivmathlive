@@ -347,10 +347,6 @@ def render_branding_png(path, chapter_label="", width=720, height=1280):
         font_size -= 2
     centered(hindi_label, brand_font, 83, gold, 2, shadow, "hi")
 
-    if chapter_label:
-        label_font = ImageFont.truetype(latin_font_path, 17)
-        centered(chapter_label[:65], label_font, 153, gold, 2)
-
     # Prominent black lower nameplate, matching the previously approved look.
     draw.rounded_rectangle((18, 1115, width - 18, 1262), radius=22,
                            fill=(0, 0, 0, 242),
