@@ -162,7 +162,11 @@
       "asset_id": 775865028,
       "asset_name": "short_03_package.zip",
       "scheduled_at": "2026-11-21T17:20:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "BHAm5_mX9bc",
+      "youtube_url": "https://www.youtube.com/watch?v=BHAm5_mX9bc",
+      "processed_at": "2026-11-21T16:26:22.968134+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "96f1abe7-fc51-4b61-8c37-098ca9773985",
