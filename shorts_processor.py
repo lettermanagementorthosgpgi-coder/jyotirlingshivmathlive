@@ -89,7 +89,7 @@ def get_video_duration(path):
 def validate_video(path):
     result = subprocess.run(
         ["ffprobe", "-v", "error", "-show_entries",
-         "stream=codec_type,codec_name,pix_fmt,profile,sample_rate,channels",
+         "stream=codec_type,codec_name,pix_fmt,profile,sample_rate,channels,width,height",
          "-of", "json", str(path)],
         capture_output=True, text=True
     )
@@ -106,6 +106,11 @@ def validate_video(path):
         raise RuntimeError(
             f"{path.name} is not player-compatible H.264 yuv420p "
             f"(codec={video.get('codec_name')}, pix_fmt={video.get('pix_fmt')})."
+        )
+    if video.get("width") != 720 or video.get("height") != 1280:
+        raise RuntimeError(
+            f"{path.name} has incorrect dimensions "
+            f"({video.get('width')}x{video.get('height')}); expected 720x1280."
         )
     if audio.get("codec_name") != "aac":
         raise RuntimeError(
