@@ -547,8 +547,13 @@ def main():
         scroll_distance = duration - 6.0
         if scroll_distance <= 0:
             raise RuntimeError("Contact-strip timing requires a Short longer than 6 seconds.")
+        # The source can arrive as 360x640, while every approved branding
+        # layer is designed on a 720x1280 portrait canvas. Normalize the base
+        # video FIRST so the branding, contact strips and subtitles share one
+        # coordinate system. This preserves the vertical 9:16 composition.
         filter_parts = [
-            "[0:v][1:v]overlay=0:0:format=auto[vbrand]",
+            "[0:v]scale=720:1280:flags=lanczos,setsar=1[vbase]",
+            "[vbase][1:v]overlay=0:0:format=auto[vbrand]",
             f"[vbrand][2:v]overlay=0:1066:format=auto:"
             f"enable='lt(t,3)+gte(t,{middle_end:.3f})'[vstatic]",
             f"[vstatic][3:v]overlay=x='-mod((t-3)*w/2/{scroll_distance:.3f},w/2)':y=1066:"
