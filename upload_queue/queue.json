@@ -119,6 +119,14 @@
       "youtube_url": "https://www.youtube.com/watch?v=MMcWABS8kHc",
       "processed_at": "2026-11-20T10:38:50.243819+00:00",
       "message": "YouTube scheduled; it will become Public at the selected time."
+    },
+    {
+      "id": "3a47fb9f-461f-426c-9778-3ce10e276574",
+      "release_tag": "20112026",
+      "asset_id": 770810401,
+      "asset_name": "short_01_package.zip",
+      "scheduled_at": "2026-11-21T11:10:00.000Z",
+      "status": "pending"
     }
   ]
 }
