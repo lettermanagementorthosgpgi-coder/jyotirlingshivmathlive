@@ -548,7 +548,10 @@ def main():
         if scroll_distance <= 0:
             raise RuntimeError("Contact-strip timing requires a Short longer than 6 seconds.")
         filter_parts = [
-            "[0:v][1:v]overlay=0:0:format=auto[vbrand]",
+            # Normalize every source to the proven 720x1280 vertical canvas
+            # before compositing the 720x1280 branding/subtitle layers.
+            "[0:v]scale=720:1280:flags=lanczos,setsar=1[base]",
+            "[base][1:v]overlay=0:0:format=auto[vbrand]",
             f"[vbrand][2:v]overlay=0:1066:format=auto:"
             f"enable='lt(t,3)+gte(t,{middle_end:.3f})'[vstatic]",
             f"[vstatic][3:v]overlay=x='-mod((t-3)*w/2/{scroll_distance:.3f},w/2)':y=1066:"
