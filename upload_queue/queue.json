@@ -251,6 +251,70 @@
       "youtube_url": "https://www.youtube.com/watch?v=IhqStFXjwY4",
       "processed_at": "2026-11-21T16:26:35.096921+00:00",
       "message": "YouTube scheduled; it will become Public at the selected time."
+    },
+    {
+      "id": "df9da1e0-0cd0-4a5c-abbb-28d77e15f82c",
+      "release_tag": "Friday",
+      "asset_id": 777952007,
+      "asset_name": "short_01_package.zip",
+      "scheduled_at": "2026-11-22T09:30:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "426649ee-bb15-4989-9b63-9e3459e4c816",
+      "release_tag": "Friday",
+      "asset_id": 777955150,
+      "asset_name": "short_02_package.zip",
+      "scheduled_at": "2026-11-22T10:31:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "9acb0eeb-2d6d-45cc-90a1-f5e8f8c3fdd5",
+      "release_tag": "Friday",
+      "asset_id": 777960090,
+      "asset_name": "short_03_package.zip",
+      "scheduled_at": "2026-11-22T11:44:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "46da4adc-7349-45e2-a82e-b753298e07de",
+      "release_tag": "Friday",
+      "asset_id": 777964608,
+      "asset_name": "short_04_package.zip",
+      "scheduled_at": "2026-11-22T12:44:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "ab2e7543-6cf9-4781-aa26-d915d88ed036",
+      "release_tag": "Friday",
+      "asset_id": 777968262,
+      "asset_name": "short_05_package.zip",
+      "scheduled_at": "2026-11-22T13:44:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "0b1a7408-5e56-4328-82ae-736fa1ad5c3e",
+      "release_tag": "Friday",
+      "asset_id": 777972848,
+      "asset_name": "short_06_package.zip",
+      "scheduled_at": "2026-11-22T14:44:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "567d5263-ae52-4ed0-848b-52ef56324aeb",
+      "release_tag": "Friday",
+      "asset_id": 777977263,
+      "asset_name": "short_07_package.zip",
+      "scheduled_at": "2026-11-22T15:46:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "0c694028-a170-474b-8ded-0fe0ca1f3214",
+      "release_tag": "Friday",
+      "asset_id": 777983164,
+      "asset_name": "short_08_package.zip",
+      "scheduled_at": "2026-11-22T16:52:00.000Z",
+      "status": "pending"
     }
   ]
 }
