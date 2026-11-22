@@ -165,6 +165,7 @@ def get_candidate():
 
 def main():
     state = load_state()
+    clean_expired_backups()
     candidate = get_candidate()
     if not candidate:
         print("No BhagvadGita-prefixed upload found within the last 36 hours. No Release changes.")
@@ -210,7 +211,6 @@ def main():
                           encoding="utf-8")
     upload_asset(state_path, clobber=True)
     verify_asset(STATE_ASSET, state_path.stat().st_size)
-    clean_expired_backups()
     print(f"SUCCESS: uploaded {title!r} ({video_id}) as source.mp4", flush=True)
 
 
