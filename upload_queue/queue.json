@@ -294,7 +294,11 @@
       "asset_id": 777964608,
       "asset_name": "short_04_package.zip",
       "scheduled_at": "2026-11-22T12:44:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "WAhSx20GKV8",
+      "youtube_url": "https://www.youtube.com/watch?v=WAhSx20GKV8",
+      "processed_at": "2026-11-22T07:45:40.920827+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "ab2e7543-6cf9-4781-aa26-d915d88ed036",
