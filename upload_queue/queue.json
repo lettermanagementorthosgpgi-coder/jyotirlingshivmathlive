@@ -342,7 +342,11 @@
       "asset_id": 777983164,
       "asset_name": "short_08_package.zip",
       "scheduled_at": "2026-11-22T16:52:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "JUS41RRjQNg",
+      "youtube_url": "https://www.youtube.com/watch?v=JUS41RRjQNg",
+      "processed_at": "2026-11-22T07:46:07.686810+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "8f377639-61d7-4704-8547-9b7cb39ddd39",
