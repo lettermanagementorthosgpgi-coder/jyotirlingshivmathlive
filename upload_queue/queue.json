@@ -322,7 +322,11 @@
       "asset_id": 777952007,
       "asset_name": "short_01_package.zip",
       "scheduled_at": "2026-11-22T07:16:00.000Z",
-      "status": "uploading"
+      "status": "published",
+      "youtube_video_id": "FYamFKnWCHI",
+      "youtube_url": "https://www.youtube.com/watch?v=FYamFKnWCHI",
+      "processed_at": "2026-11-22T07:45:09.366927+00:00",
+      "message": "Uploaded Public."
     },
     {
       "id": "e4693d60-120e-433f-94ad-e0831795c37a",
