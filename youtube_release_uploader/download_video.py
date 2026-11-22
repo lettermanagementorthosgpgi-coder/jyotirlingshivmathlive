@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""Download the latest eligible BhagvadGita channel upload to a GitHub Release."""
+"""Download the latest eligible BhagvadGita upload and keep only source.mp4 in Release."""
 import datetime as dt
 import json
 import os
-import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -15,8 +13,6 @@ REPO = os.environ["GITHUB_REPOSITORY"]
 PREFIX = "BhagvadGita"  # Exact, case-sensitive title prefix
 MAX_AGE_HOURS = 36
 MIN_BYTES = 1_000_000
-STATE_ASSET = "bhagvadgita_download_state.json"
-BACKUP_PREFIX = "source_backup_"
 WORK = Path("work")
 WORK.mkdir(exist_ok=True)
 
@@ -47,70 +43,12 @@ def download_asset(name, destination):
     return True
 
 
-def load_state():
-    p = WORK / STATE_ASSET
-    if download_asset(STATE_ASSET, p):
-        try:
-            return json.loads(p.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            raise RuntimeError("Release download state is corrupt; refusing to guess.")
-    return {"last_video_id": None, "last_video_title": None}
-
-
-def upload_asset(path, *, clobber=False):
-    args = ["gh", "release", "upload", RELEASE_TAG, str(path), "--repo", REPO]
-    if clobber:
-        args.append("--clobber")
-    run(args)
-
-
-def verify_asset(name, expected_size):
-    assets = release_assets()
-    matches = [a for a in assets if a.get("name") == name]
-    if len(matches) != 1 or int(matches[0].get("size", -1)) != expected_size:
-        raise RuntimeError(f"Release verification failed for {name}.")
-
-
-def backup_current_source():
-    assets = release_assets()
-    old = next((a for a in assets if a.get("name") == "source.mp4"), None)
-    if not old:
-        print("No existing source.mp4; first upload.", flush=True)
-        return
-    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    backup_name = f"{BACKUP_PREFIX}{stamp}.mp4"
-    local = WORK / "source.mp4"
-    if not download_asset("source.mp4", local):
-        raise RuntimeError("Existing source.mp4 could not be backed up; refusing to replace it.")
-    if local.stat().st_size != int(old["size"]):
-        raise RuntimeError("Existing source.mp4 backup size mismatch; refusing replacement.")
-    backup_path = WORK / backup_name
-    shutil.copyfile(local, backup_path)
-    upload_asset(backup_path)
-    verify_asset(backup_name, backup_path.stat().st_size)
-    print(f"Verified 48-hour backup: {backup_name}", flush=True)
-
-
-def clean_expired_backups():
-    cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=48)
-    for asset in release_assets():
-        name = asset.get("name", "")
-        match = re.fullmatch(r"source_backup_(\d{8}T\d{6}Z)\.mp4", name)
-        if not match:
-            continue
-        created = dt.datetime.strptime(match.group(1), "%Y%m%dT%H%M%SZ").replace(tzinfo=dt.timezone.utc)
-        if created < cutoff:
-            run(["gh", "release", "delete-asset", RELEASE_TAG, name,
-                 "--repo", REPO, "--yes"])
-            print(f"Removed expired backup: {name}", flush=True)
-
-
 def probe_video(path):
     if not path.is_file() or path.stat().st_size < MIN_BYTES:
         raise RuntimeError("Downloaded video is empty or implausibly small.")
     result = run([
         "ffprobe", "-v", "error", "-show_entries",
-        "format=format_name,duration:stream=codec_type,codec_name,width,height",
+        "format=format_name,duration:format_tags=comment:stream=codec_type,codec_name,width,height",
         "-of", "json", str(path)
     ], capture=True)
     data = json.loads(result.stdout)
@@ -133,6 +71,40 @@ def probe_video(path):
         raise RuntimeError("Resolution is below the approved 720p minimum.")
     print(f"Validated MP4: {video.get('width')}x{video.get('height')}, "
           f"H.264/AAC, {path.stat().st_size} bytes", flush=True)
+    return data
+
+
+def embedded_video_id(path):
+    """Read the YouTube ID stored in the MP4 comment metadata."""
+    if not path.is_file():
+        return None
+    result = run([
+        "ffprobe", "-v", "error", "-show_entries", "format_tags=comment",
+        "-of", "json", str(path)
+    ], capture=True, check=False)
+    if result.returncode != 0:
+        return None
+    try:
+        comment = json.loads(result.stdout).get("format", {}).get("tags", {}).get("comment", "")
+    except (json.JSONDecodeError, AttributeError):
+        return None
+    marker = "youtube_video_id="
+    for part in str(comment).split(";"):
+        if part.startswith(marker):
+            return part[len(marker):]
+    return None
+
+
+def current_release_video_id():
+    asset = next((a for a in release_assets() if a.get("name") == "source.mp4"), None)
+    if not asset:
+        return None
+    local = WORK / "existing_source.mp4"
+    if not download_asset("source.mp4", local):
+        raise RuntimeError("Existing source.mp4 could not be read; refusing to risk Release cleanup.")
+    if local.stat().st_size != int(asset.get("size", -1)):
+        raise RuntimeError("Existing source.mp4 size mismatch; refusing to risk Release cleanup.")
+    return embedded_video_id(local)
 
 
 def get_candidate():
@@ -163,16 +135,31 @@ def get_candidate():
     return max(candidates, default=None)
 
 
+def remove_non_source_assets():
+    """After the new source.mp4 is verified, delete every other Release asset."""
+    for asset in release_assets():
+        name = asset.get("name", "")
+        if name == "source.mp4":
+            continue
+        run(["gh", "release", "delete-asset", RELEASE_TAG, name,
+             "--repo", REPO, "--yes"])
+        print(f"Removed old Release asset: {name}", flush=True)
+
+    remaining = sorted(a.get("name") for a in release_assets())
+    if remaining != ["source.mp4"]:
+        raise RuntimeError(f"Release cleanup verification failed; remaining assets: {remaining}")
+
+
 def main():
-    state = load_state()
-    clean_expired_backups()
     candidate = get_candidate()
     if not candidate:
-        print("No BhagvadGita-prefixed upload found within the last 36 hours. No Release changes.")
+        print("No BhagvadGita-prefixed upload found within the last 36 hours. Release unchanged.")
         return
     _, video_id, title = candidate
-    if video_id == state.get("last_video_id"):
-        print(f"Already uploaded; skipping duplicate: {video_id}")
+
+    existing_id = current_release_video_id()
+    if video_id == existing_id:
+        print(f"Already present in Friday Release; skipping duplicate: {video_id}")
         return
 
     output = WORK / "downloaded.%(ext)s"
@@ -189,29 +176,24 @@ def main():
         raise RuntimeError("yt-dlp completed without producing a file.")
     probe_video(downloaded)
 
-    # Preserve the old Release video before replacing source.mp4.
-    backup_current_source()
+    # Embed the source ID without re-encoding, so duplicate checks need no JSON asset.
     source = WORK / "source.mp4"
-    downloaded.replace(source)
-    upload_asset(source, clobber=True)
-    verify_asset("source.mp4", source.stat().st_size)
+    run(["ffmpeg", "-y", "-i", str(downloaded), "-map", "0", "-c", "copy",
+         "-metadata", f"comment=youtube_video_id={video_id}",
+         "-movflags", "+faststart", str(source)])
+    probe_video(source)
 
-    state.update({
-        "last_video_id": video_id,
-        "last_video_title": title,
-        "uploaded_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
-        "release_tag": RELEASE_TAG,
-        "asset": "source.mp4",
-        "resolution_policy": "prefer 1080p; accept 720p minimum",
-        "video_codec": "H.264",
-        "audio_codec": "AAC"
-    })
-    state_path = WORK / STATE_ASSET
-    state_path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n",
-                          encoding="utf-8")
-    upload_asset(state_path, clobber=True)
-    verify_asset(STATE_ASSET, state_path.stat().st_size)
-    print(f"SUCCESS: uploaded {title!r} ({video_id}) as source.mp4", flush=True)
+    # Replace source only after the new file is fully downloaded and validated.
+    run(["gh", "release", "upload", RELEASE_TAG, str(source),
+         "--repo", REPO, "--clobber"])
+    uploaded = next((a for a in release_assets() if a.get("name") == "source.mp4"), None)
+    if not uploaded or int(uploaded.get("size", -1)) != source.stat().st_size:
+        raise RuntimeError("Uploaded source.mp4 could not be verified; old assets were not cleaned.")
+
+    # Keep the Release strictly to one asset. Cleanup happens only after source.mp4 is verified.
+    remove_non_source_assets()
+    print(f"SUCCESS: uploaded {title!r} ({video_id}) as the only Release asset: source.mp4",
+          flush=True)
 
 
 if __name__ == "__main__":
