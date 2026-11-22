@@ -315,6 +315,14 @@
       "asset_name": "short_08_package.zip",
       "scheduled_at": "2026-11-22T16:52:00.000Z",
       "status": "pending"
+    },
+    {
+      "id": "8f377639-61d7-4704-8547-9b7cb39ddd39",
+      "release_tag": "Friday",
+      "asset_id": 777952007,
+      "asset_name": "short_01_package.zip",
+      "scheduled_at": "2026-11-22T07:16:00.000Z",
+      "status": "pending"
     }
   ]
 }
