@@ -390,7 +390,11 @@
       "asset_id": 782694533,
       "asset_name": "short_02_package.zip",
       "scheduled_at": "2026-11-23T13:11:00.000Z",
-      "status": "uploading"
+      "status": "published",
+      "youtube_video_id": "_ucgL-DVpR8",
+      "youtube_url": "https://www.youtube.com/watch?v=_ucgL-DVpR8",
+      "processed_at": "2026-11-23T13:14:53.660839+00:00",
+      "message": "Uploaded Public."
     },
     {
       "id": "9ff631c2-66e7-49af-8688-09b9b115edc8",
