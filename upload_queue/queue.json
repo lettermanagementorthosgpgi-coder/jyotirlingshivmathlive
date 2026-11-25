@@ -539,6 +539,38 @@
       "asset_name": "short_06_package.zip",
       "scheduled_at": "2026-11-25T12:49:00.000Z",
       "status": "pending"
+    },
+    {
+      "id": "be6d9f85-61a3-4cce-b86b-39ae4a6283d3",
+      "release_tag": "Friday",
+      "asset_id": 790429793,
+      "asset_name": "short_07_package.zip",
+      "scheduled_at": "2026-11-25T14:10:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "47c71452-2e44-4bb0-bbf3-8397e54549b3",
+      "release_tag": "Friday",
+      "asset_id": 790436227,
+      "asset_name": "short_08_package.zip",
+      "scheduled_at": "2026-11-25T15:07:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "5b00d57c-cf1f-460b-8553-254adb364eb7",
+      "release_tag": "Friday",
+      "asset_id": 790442256,
+      "asset_name": "short_09_package.zip",
+      "scheduled_at": "2026-11-25T16:05:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "711dc307-7241-4d35-acfa-a83a5d34ad25",
+      "release_tag": "Friday",
+      "asset_id": 790449409,
+      "asset_name": "short_10_package.zip",
+      "scheduled_at": "2026-11-25T17:01:00.000Z",
+      "status": "pending"
     }
   ]
 }
