@@ -498,7 +498,8 @@
       "asset_id": 790284768,
       "asset_name": "short_01_package.zip",
       "scheduled_at": "2026-11-25T06:54:00.000Z",
-      "status": "uploading"
+      "status": "error",
+      "error": "Release asset missing: short_01_package.zip"
     },
     {
       "id": "6a16050a-036b-41a2-9110-65db6561cd4e",
