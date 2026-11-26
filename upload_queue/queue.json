@@ -684,7 +684,11 @@
       "asset_id": 794751279,
       "asset_name": "short_08_package.zip",
       "scheduled_at": "2026-11-26T15:25:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "GoxOW8J1Mcg",
+      "youtube_url": "https://www.youtube.com/watch?v=GoxOW8J1Mcg",
+      "processed_at": "2026-11-26T07:57:40.721084+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "28eea88e-0a89-4070-98a4-78cacaf7150a",
