@@ -636,7 +636,11 @@
       "asset_id": 794742555,
       "asset_name": "short_04_package.zip",
       "scheduled_at": "2026-11-26T11:25:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "SCK4wcqpdb4",
+      "youtube_url": "https://www.youtube.com/watch?v=SCK4wcqpdb4",
+      "processed_at": "2026-11-26T07:57:20.525042+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "63cc9030-8cd2-4a20-bb77-3dfc2427a6b2",
