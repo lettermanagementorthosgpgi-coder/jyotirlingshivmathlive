@@ -612,7 +612,11 @@
       "asset_id": 794737086,
       "asset_name": "short_02_package.zip",
       "scheduled_at": "2026-11-26T09:25:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "Vk01ijayk20",
+      "youtube_url": "https://www.youtube.com/watch?v=Vk01ijayk20",
+      "processed_at": "2026-11-26T07:57:09.329760+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "a863540f-d3e7-4274-b6c4-1c2220dfb996",
