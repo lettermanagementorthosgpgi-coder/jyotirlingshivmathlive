@@ -801,7 +801,11 @@
       "asset_id": 800112864,
       "asset_name": "short_08_package.zip",
       "scheduled_at": "2026-11-27T17:10:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "szzz_eeShV0",
+      "youtube_url": "https://www.youtube.com/watch?v=szzz_eeShV0",
+      "processed_at": "2026-11-27T12:21:29.625032+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "b2e0863a-b889-413f-ab38-2305fc54a43a",
