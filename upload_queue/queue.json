@@ -741,7 +741,11 @@
       "asset_id": 800093003,
       "asset_name": "short_03_package.zip",
       "scheduled_at": "2026-11-27T13:33:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "3n9P3bPK9is",
+      "youtube_url": "https://www.youtube.com/watch?v=3n9P3bPK9is",
+      "processed_at": "2026-11-27T11:22:59.791222+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "f99e2d78-5e4b-4d66-95b3-656c10649dbf",
