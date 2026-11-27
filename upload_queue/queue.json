@@ -729,7 +729,11 @@
       "asset_id": 800087488,
       "asset_name": "short_02_package.zip",
       "scheduled_at": "2026-11-27T12:40:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "MmwZ0gRB5Co",
+      "youtube_url": "https://www.youtube.com/watch?v=MmwZ0gRB5Co",
+      "processed_at": "2026-11-27T11:22:53.640140+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "494ab469-bff0-4bfa-b6d8-b03469af7400",
