@@ -861,7 +861,11 @@
       "asset_id": 803444790,
       "asset_name": "short_03_package.zip",
       "scheduled_at": "2026-11-28T09:30:00.000Z",
-      "status": "uploading"
+      "status": "published",
+      "youtube_video_id": "wqgWzV-52pM",
+      "youtube_url": "https://www.youtube.com/watch?v=wqgWzV-52pM",
+      "processed_at": "2026-11-28T15:46:33.007678+00:00",
+      "message": "Uploaded Public."
     },
     {
       "id": "e90bdf72-0961-42fb-b9cf-44a42f01454e",
