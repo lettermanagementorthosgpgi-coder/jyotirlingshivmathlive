@@ -837,7 +837,11 @@
       "asset_id": 803439425,
       "asset_name": "short_01_package.zip",
       "scheduled_at": "2026-11-28T07:30:00.000Z",
-      "status": "uploading"
+      "status": "published",
+      "youtube_video_id": "TkeGgoMTiCs",
+      "youtube_url": "https://www.youtube.com/watch?v=TkeGgoMTiCs",
+      "processed_at": "2026-11-28T15:46:17.460365+00:00",
+      "message": "Uploaded Public."
     },
     {
       "id": "b8ce3996-9d77-4f5c-87c2-07f282744327",
