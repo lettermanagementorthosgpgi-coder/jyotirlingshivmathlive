@@ -909,7 +909,11 @@
       "asset_id": 803458576,
       "asset_name": "short_07_package.zip",
       "scheduled_at": "2026-11-28T13:30:00.000Z",
-      "status": "uploading"
+      "status": "published",
+      "youtube_video_id": "82EvuZrFbDU",
+      "youtube_url": "https://www.youtube.com/watch?v=82EvuZrFbDU",
+      "processed_at": "2026-11-28T15:47:04.001083+00:00",
+      "message": "Uploaded Public."
     },
     {
       "id": "ad0da448-a11e-46f4-85b2-955d0ee21913",
