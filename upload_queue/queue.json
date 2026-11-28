@@ -873,7 +873,11 @@
       "asset_id": 803447624,
       "asset_name": "short_04_package.zip",
       "scheduled_at": "2026-11-28T10:30:00.000Z",
-      "status": "uploading"
+      "status": "published",
+      "youtube_video_id": "Hga-gKb-veo",
+      "youtube_url": "https://www.youtube.com/watch?v=Hga-gKb-veo",
+      "processed_at": "2026-11-28T15:46:39.858653+00:00",
+      "message": "Uploaded Public."
     },
     {
       "id": "b5e510f6-08bf-40fe-bf7e-a3acd86180b7",
