@@ -885,7 +885,11 @@
       "asset_id": 803450496,
       "asset_name": "short_05_package.zip",
       "scheduled_at": "2026-11-28T11:30:00.000Z",
-      "status": "uploading"
+      "status": "published",
+      "youtube_video_id": "p6mL8jdV4Po",
+      "youtube_url": "https://www.youtube.com/watch?v=p6mL8jdV4Po",
+      "processed_at": "2026-11-28T15:46:46.787510+00:00",
+      "message": "Uploaded Public."
     },
     {
       "id": "2f589fb0-d5bb-4d7a-ad60-0d0c73c766fc",
