@@ -1041,7 +1041,11 @@
       "asset_id": 807664621,
       "asset_name": "short_08_package.zip",
       "scheduled_at": "2026-11-29T16:20:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "SDCj8ZkF-vM",
+      "youtube_url": "https://www.youtube.com/watch?v=SDCj8ZkF-vM",
+      "processed_at": "2026-11-29T09:49:50.739416+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "b7388166-eeb7-4156-b5c0-e4f607587a3d",
