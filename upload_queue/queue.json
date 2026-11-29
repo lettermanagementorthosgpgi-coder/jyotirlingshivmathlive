@@ -993,7 +993,11 @@
       "asset_id": 807657424,
       "asset_name": "short_04_package.zip",
       "scheduled_at": "2026-11-29T13:48:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "GwMA_XpN7wo",
+      "youtube_url": "https://www.youtube.com/watch?v=GwMA_XpN7wo",
+      "processed_at": "2026-11-29T09:49:37.577199+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "909489d5-8d28-422f-81aa-e75edba48023",
