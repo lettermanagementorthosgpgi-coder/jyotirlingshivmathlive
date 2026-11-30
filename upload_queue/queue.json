@@ -1185,7 +1185,7 @@
       "asset_id": 811243880,
       "asset_name": "short_01_package.zip",
       "scheduled_at": "2026-11-30T08:58:00.000Z",
-      "status": "pending"
+      "status": "uploading"
     }
   ]
 }
