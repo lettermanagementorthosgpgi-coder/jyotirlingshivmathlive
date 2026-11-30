@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
+  # Start immediately when the uploader adds or changes the YouTube queue.
+  # The bot's own queue-status commits are excluded below to prevent loops.
+  push:
+    paths:
+      - "upload_queue/queue.json"
 permissions:
   contents: write
 concurrency:
@@ -10,6 +15,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish-due-shorts:
+    # Skip only the bot's own queue-write event; uploader pushes still trigger processing.
+    if: github.event_name != 'push' || github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
