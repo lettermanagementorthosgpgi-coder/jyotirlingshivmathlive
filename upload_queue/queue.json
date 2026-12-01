@@ -1281,7 +1281,11 @@
       "asset_id": 816181711,
       "asset_name": "short_08_package.zip",
       "scheduled_at": "2026-12-01T15:36:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "Xd-24pbg6sc",
+      "youtube_url": "https://www.youtube.com/watch?v=Xd-24pbg6sc",
+      "processed_at": "2026-12-01T07:40:08.031185+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "combined-1796110736089-816185307",
