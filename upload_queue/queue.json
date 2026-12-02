@@ -1425,7 +1425,7 @@
       "asset_id": 821010976,
       "asset_name": "short_10_package.zip",
       "scheduled_at": "2026-12-02T16:30:00.000Z",
-      "status": "pending"
+      "status": "uploading"
     }
   ]
 }
