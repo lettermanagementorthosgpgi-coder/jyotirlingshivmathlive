@@ -1310,6 +1310,86 @@
       "youtube_url": "https://www.youtube.com/watch?v=qnyH6dZagUU",
       "processed_at": "2026-12-01T07:40:24.607986+00:00",
       "message": "YouTube scheduled; it will become Public at the selected time."
+    },
+    {
+      "id": "combined-1796194671453-820984159",
+      "release_tag": "Friday",
+      "asset_id": 820984159,
+      "asset_name": "short_01_package.zip",
+      "scheduled_at": "2026-12-02T07:30:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "combined-1796194671453-820986479",
+      "release_tag": "Friday",
+      "asset_id": 820986479,
+      "asset_name": "short_02_package.zip",
+      "scheduled_at": "2026-12-02T08:30:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "combined-1796194671453-820988975",
+      "release_tag": "Friday",
+      "asset_id": 820988975,
+      "asset_name": "short_03_package.zip",
+      "scheduled_at": "2026-12-02T09:30:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "combined-1796194671453-820992937",
+      "release_tag": "Friday",
+      "asset_id": 820992937,
+      "asset_name": "short_04_package.zip",
+      "scheduled_at": "2026-12-02T10:30:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "combined-1796194671453-820998850",
+      "release_tag": "Friday",
+      "asset_id": 820998850,
+      "asset_name": "short_05_package.zip",
+      "scheduled_at": "2026-12-02T11:30:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "combined-1796194671453-821001551",
+      "release_tag": "Friday",
+      "asset_id": 821001551,
+      "asset_name": "short_06_package.zip",
+      "scheduled_at": "2026-12-02T12:30:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "combined-1796194671453-821003089",
+      "release_tag": "Friday",
+      "asset_id": 821003089,
+      "asset_name": "short_07_package.zip",
+      "scheduled_at": "2026-12-02T13:30:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "combined-1796194671453-821006777",
+      "release_tag": "Friday",
+      "asset_id": 821006777,
+      "asset_name": "short_08_package.zip",
+      "scheduled_at": "2026-12-02T14:30:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "combined-1796194671453-821009641",
+      "release_tag": "Friday",
+      "asset_id": 821009641,
+      "asset_name": "short_09_package.zip",
+      "scheduled_at": "2026-12-02T15:30:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "combined-1796194671453-821010976",
+      "release_tag": "Friday",
+      "asset_id": 821010976,
+      "asset_name": "short_10_package.zip",
+      "scheduled_at": "2026-12-02T16:30:00.000Z",
+      "status": "pending"
     }
   ]
 }
