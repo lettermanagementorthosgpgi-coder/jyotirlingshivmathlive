@@ -1449,7 +1449,11 @@
       "asset_id": 825651783,
       "asset_name": "short_02_package.zip",
       "scheduled_at": "2026-12-03T06:56:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "yhXvUQ9tT3Q",
+      "youtube_url": "https://www.youtube.com/watch?v=yhXvUQ9tT3Q",
+      "processed_at": "2026-12-03T05:59:37.029589+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "combined-1796277546531-825654212",
