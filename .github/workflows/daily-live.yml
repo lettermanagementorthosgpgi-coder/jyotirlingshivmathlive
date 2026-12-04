@@ -20,7 +20,7 @@ on:
       shorts_max_seconds:
         description: "Maximum duration in seconds"
         required: false
-        default: "60"
+        default: "180"
         type: string
 
 permissions:
@@ -61,6 +61,6 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag }}
           SHORTS_COUNT: ${{ inputs.shorts_count || '10' }}
           SHORTS_MIN_SECONDS: ${{ inputs.shorts_min_seconds || '10' }}
-          SHORTS_MAX_SECONDS: ${{ inputs.shorts_max_seconds || '60' }}
+          SHORTS_MAX_SECONDS: ${{ inputs.shorts_max_seconds || '180' }}
         run: /usr/bin/python3 -u shorts_processor.py
 
