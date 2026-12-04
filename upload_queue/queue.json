@@ -1557,7 +1557,11 @@
       "asset_id": 830795945,
       "asset_name": "short_01_package.zip",
       "scheduled_at": "2026-12-04T14:30:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "1voaM_cITQU",
+      "youtube_url": "https://www.youtube.com/watch?v=1voaM_cITQU",
+      "processed_at": "2026-12-04T07:11:47.863561+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "combined-1796368282868-830797339",
