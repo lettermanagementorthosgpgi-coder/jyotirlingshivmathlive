@@ -1713,7 +1713,11 @@
       "asset_id": 835900535,
       "asset_name": "short_04_package.zip",
       "scheduled_at": "2026-12-05T12:31:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "XWPD9IIUNW8",
+      "youtube_url": "https://www.youtube.com/watch?v=XWPD9IIUNW8",
+      "processed_at": "2026-12-05T08:50:42.858273+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "combined-1796460597267-835902574",
