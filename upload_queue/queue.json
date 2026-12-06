@@ -1893,7 +1893,7 @@
       "asset_id": 840350111,
       "asset_name": "short_10_package.zip",
       "scheduled_at": "2026-12-06T18:00:00.000Z",
-      "status": "pending"
+      "status": "uploading"
     }
   ]
 }
