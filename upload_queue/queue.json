@@ -1905,7 +1905,11 @@
       "asset_id": 844568163,
       "asset_name": "short_01_package.zip",
       "scheduled_at": "2026-12-07T09:30:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "puSaSE_rBTg",
+      "youtube_url": "https://www.youtube.com/watch?v=puSaSE_rBTg",
+      "processed_at": "2026-12-07T08:47:33.399545+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "combined-1796633224820-844581594",
