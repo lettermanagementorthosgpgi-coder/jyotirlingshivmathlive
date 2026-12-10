@@ -636,7 +636,7 @@ def main():
         ])
 
         print(
-            f"Creating Short {index}/{count}: "
+            f"Creating Short {index}/{end_number}: "
             f"{start:.2f}s–{end:.2f}s ({duration:.2f}s)", flush=True
         )
         run(ffmpeg_command)
