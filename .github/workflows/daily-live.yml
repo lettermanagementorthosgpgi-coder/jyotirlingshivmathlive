@@ -7,9 +7,14 @@ on:
         description: "GitHub Release tag containing source.mp4 and shorts_manifest.json"
         required: true
         type: string
-      shorts_count:
-        description: "Number of Shorts expected in the manifest (1-10)"
-        required: false
+      shorts_start_number:
+        description: "First Short number to create (1-10)"
+        required: true
+        default: "1"
+        type: string
+      shorts_end_number:
+        description: "Last Short number to create (1-10)"
+        required: true
         default: "10"
         type: string
       shorts_min_seconds:
@@ -59,7 +64,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           RELEASE_TAG: ${{ inputs.release_tag }}
-          SHORTS_COUNT: ${{ inputs.shorts_count || '10' }}
+          SHORTS_START_NUMBER: ${{ inputs.shorts_start_number || '1' }}
+          SHORTS_END_NUMBER: ${{ inputs.shorts_end_number || '10' }}
           SHORTS_MIN_SECONDS: ${{ inputs.shorts_min_seconds || '10' }}
           SHORTS_MAX_SECONDS: ${{ inputs.shorts_max_seconds || '180' }}
         run: /usr/bin/python3 -u shorts_processor.py
