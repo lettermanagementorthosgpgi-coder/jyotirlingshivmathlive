@@ -25,6 +25,34 @@ def run(command, timeout=900):
         raise RuntimeError(f"FFmpeg failed with exit code {exc.returncode}.") from exc
 
 
+def get_completed_short_numbers():
+    """Read completed per-Short ZIPs already stored in the selected GitHub Release."""
+    token = os.getenv("GITHUB_TOKEN")
+    repository = os.getenv("GITHUB_REPOSITORY")
+    tag = os.getenv("RELEASE_TAG")
+    if not token or not repository or not tag:
+        raise RuntimeError("GITHUB_TOKEN, GITHUB_REPOSITORY and RELEASE_TAG are required.")
+    owner, name = repository.split("/", 1)
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "Jyotirling-Shivmath-Shorts-Creator"
+    }
+    request = Request(
+        f"https://api.github.com/repos/{owner}/{name}/releases/tags/{quote(tag, safe='')}",
+        headers=headers
+    )
+    with urlopen(request, timeout=60) as response:
+        release = json.loads(response.read())
+    completed = set()
+    for asset in release.get("assets", []):
+        match = re.fullmatch(r"short_(\\d{2})_package\\.zip", asset.get("name", ""))
+        if match and int(asset.get("size", 0)) > 0:
+            completed.add(int(match.group(1)))
+    return completed
+
+
 def upload_release_asset(path):
     token = os.getenv("GITHUB_TOKEN")
     repository = os.getenv("GITHUB_REPOSITORY")
@@ -515,7 +543,26 @@ def main():
         "shorts": []
     }
 
+    completed_numbers = get_completed_short_numbers()
+    already_done = sorted(n for n in completed_numbers if start_number <= n <= end_number)
+    if already_done:
+        print(
+            "RESUME CHECK: already completed Shorts will be skipped: "
+            + ", ".join(f"{n:02d}" for n in already_done),
+            flush=True
+        )
+    pending_numbers = [n for n in range(start_number, end_number + 1)
+                       if n not in completed_numbers]
+    print(
+        f"RESUME PLAN: {len(already_done)} already complete; "
+        f"{len(pending_numbers)} Shorts left in requested range.",
+        flush=True
+    )
+
     for index, clip in enumerate(clips, start_number):
+        if index in completed_numbers:
+            print(f"SKIPPED Short {index:02d}: completed ZIP already exists in Release.", flush=True)
+            continue
         start = clip["start_seconds"]
         end = clip["end_seconds"]
         duration = end - start
@@ -643,8 +690,12 @@ def main():
             ])
         })
 
-    if len(manifest["shorts"]) != selected_count:
-        raise RuntimeError("चुनी गई range के सभी Shorts validate नहीं हुए; ZIP creation रोक दी गई।")
+    expected_new_count = len(pending_numbers)
+    if len(manifest["shorts"]) != expected_new_count:
+        raise RuntimeError(
+            f"इस run में {len(manifest['shorts'])}/{expected_new_count} नए Shorts बने; "
+            "ZIP creation रोक दी गई।"
+        )
 
     (OUTPUT / "metadata.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
