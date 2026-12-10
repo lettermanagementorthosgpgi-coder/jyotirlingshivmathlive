@@ -2157,7 +2157,11 @@
       "asset_id": 859347489,
       "asset_name": "short_08_package.zip",
       "scheduled_at": "2026-12-10T15:30:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "QMIO81xohmc",
+      "youtube_url": "https://www.youtube.com/watch?v=QMIO81xohmc",
+      "processed_at": "2026-12-10T08:25:24.276187+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "combined-1796891051537-859354905",
