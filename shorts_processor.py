@@ -126,7 +126,7 @@ def format_srt_time(value):
     return f"{hours:02}:{minutes:02}:{secs:02},{ms:03}"
 
 
-def load_and_validate_manifest(source_duration, count, minimum, maximum):
+def load_and_validate_manifest(source_duration, start_number, end_number, minimum, maximum):
     if not MANIFEST_PATH.is_file():
         raise RuntimeError(
             "shorts_input/shorts_manifest.json नहीं मिली। Release में यह JSON file upload करें।"
@@ -139,15 +139,17 @@ def load_and_validate_manifest(source_duration, count, minimum, maximum):
     clips = data.get("shorts") if isinstance(data, dict) else None
     if not isinstance(clips, list):
         raise RuntimeError('Manifest में "shorts" नाम की JSON list होनी चाहिए।')
-    if len(clips) < count:
+    if not 1 <= start_number <= end_number <= 10:
+        raise RuntimeError("Short range 1–10 के भीतर रखें; शुरुआत की संख्या अंत से बड़ी नहीं हो सकती।")
+    if len(clips) < end_number:
         raise RuntimeError(
-            f"Manifest में केवल {len(clips)} Shorts हैं, जबकि workflow में {count} माँगे गए हैं।"
+            f"Manifest में केवल {len(clips)} Shorts हैं, लेकिन आपने {start_number} से {end_number} माँगे हैं।"
         )
-    # Allow a small test run (for example, 1 Short) from a larger manifest.
-    clips = clips[:count]
+    # Select only the requested manifest range; keep original numbering in output names.
+    selected_clips = clips[start_number - 1:end_number]
 
     validated = []
-    for index, item in enumerate(clips, 1):
+    for index, item in enumerate(selected_clips, start_number):
         if not isinstance(item, dict):
             raise RuntimeError(f"Short {index}: entry JSON object होना चाहिए।")
         try:
@@ -483,16 +485,22 @@ def main():
     if not VIDEO.is_file():
         raise RuntimeError("shorts_input/source.mp4 नहीं मिली। Release में source.mp4 upload करें।")
 
-    count = int(os.getenv("SHORTS_COUNT", "10"))
+    start_number = int(os.getenv("SHORTS_START_NUMBER", "1"))
+    end_number = int(os.getenv("SHORTS_END_NUMBER", "10"))
     minimum = int(os.getenv("SHORTS_MIN_SECONDS", "10"))
     maximum = int(os.getenv("SHORTS_MAX_SECONDS", "180"))
-    if not 1 <= count <= 10 or not 5 <= minimum < maximum <= 180:
-        raise RuntimeError("Shorts संख्या 1–10 और अवधि 5–180 सेकंड के बीच रखें।")
+    if not 1 <= start_number <= end_number <= 10 or not 5 <= minimum < maximum <= 180:
+        raise RuntimeError("Short range 1–10 के भीतर और अवधि 5–180 सेकंड के बीच रखें।")
 
+    selected_count = end_number - start_number + 1
     source_duration = get_video_duration(VIDEO)
     print(f"Source video duration: {source_duration:.3f} seconds", flush=True)
-    clips = load_and_validate_manifest(source_duration, count, minimum, maximum)
-    print(f"Manifest validated: {len(clips)} Shorts; no transcript or AI API required.", flush=True)
+    clips = load_and_validate_manifest(source_duration, start_number, end_number, minimum, maximum)
+    print(
+        f"Manifest validated: Shorts {start_number}–{end_number} "
+        f"({len(clips)} selected); JSON timestamps retained; no transcript or AI API required.",
+        flush=True
+    )
 
     if OUTPUT.exists():
         for old_file in OUTPUT.iterdir():
@@ -507,7 +515,7 @@ def main():
         "shorts": []
     }
 
-    for index, clip in enumerate(clips, 1):
+    for index, clip in enumerate(clips, start_number):
         start = clip["start_seconds"]
         end = clip["end_seconds"]
         duration = end - start
@@ -610,8 +618,10 @@ def main():
         make_zip(individual_zip, [mp4_path, srt_path, short_meta_path, seo_path])
         upload_release_asset(individual_zip)
         print(
-            f"COMPLETED Short {index}/{count} | {index} done | {count-index} remaining | "
-            f"{round(index*100/count)}% | {mp4_path.name} | {size_bytes/(1024*1024):.2f} MB",
+            f"COMPLETED Short {index}/{end_number} | "
+            f"{index-start_number+1} done in this run | {end_number-index} remaining | "
+            f"{round((index-start_number+1)*100/selected_count)}% | "
+            f"{mp4_path.name} | {size_bytes/(1024*1024):.2f} MB",
             flush=True
         )
 
@@ -633,15 +643,19 @@ def main():
             ])
         })
 
-    if len(manifest["shorts"]) != count:
-        raise RuntimeError("सभी Shorts validate नहीं हुए; ZIP creation रोक दी गई।")
+    if len(manifest["shorts"]) != selected_count:
+        raise RuntimeError("चुनी गई range के सभी Shorts validate नहीं हुए; ZIP creation रोक दी गई।")
 
     (OUTPUT / "metadata.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     make_zip(Path("youtube_shorts_package.zip"), [p for p in sorted(OUTPUT.iterdir()) if p.is_file() and not p.name.endswith("_package.zip")])
     upload_release_asset(Path("youtube_shorts_package.zip"))
-    print(f"{count} Shorts सफलतापूर्वक तैयार। ZIP: youtube_shorts_package.zip", flush=True)
+    print(
+        f"Shorts {start_number}–{end_number} सफलतापूर्वक तैयार। "
+        f"इस run में {selected_count} Shorts बने। ZIP: youtube_shorts_package.zip",
+        flush=True
+    )
 
 
 if __name__ == "__main__":
