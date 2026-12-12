@@ -2289,7 +2289,11 @@
       "asset_id": 869438205,
       "asset_name": "short_04_package.zip",
       "scheduled_at": "2026-12-12T13:00:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "zi_czBvazUg",
+      "youtube_url": "https://www.youtube.com/watch?v=zi_czBvazUg",
+      "processed_at": "2026-12-12T10:02:52.204571+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "combined-1797069727663-869455008",
