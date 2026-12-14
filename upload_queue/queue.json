@@ -2586,7 +2586,11 @@
       "asset_id": 878303324,
       "asset_name": "short_09_package.zip",
       "scheduled_at": "2026-12-14T15:30:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "EsCo-zKUbso",
+      "youtube_url": "https://www.youtube.com/watch?v=EsCo-zKUbso",
+      "processed_at": "2026-12-14T07:41:11.795722+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "combined-1797233974941-878325298",
