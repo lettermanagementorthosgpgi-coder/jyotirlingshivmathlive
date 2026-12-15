@@ -2648,6 +2648,14 @@
       "youtube_url": "https://www.youtube.com/watch?v=U032si5xAGc",
       "processed_at": "2026-12-15T09:16:45.746558+00:00",
       "message": "YouTube scheduled; it will become Public at the selected time."
+    },
+    {
+      "id": "universal-1797326247202-884268218-wickq",
+      "release_tag": "Friday",
+      "asset_id": 884268218,
+      "asset_name": "short_05_package.zip",
+      "scheduled_at": "2026-12-15T13:32:00.000Z",
+      "status": "pending"
     }
   ]
 }
