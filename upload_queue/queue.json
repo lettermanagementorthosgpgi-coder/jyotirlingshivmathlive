@@ -2693,6 +2693,14 @@
       "scheduled_at": "2026-12-15T16:32:00.000Z",
       "status": "error",
       "error": "Release asset missing: short_08_package.zip"
+    },
+    {
+      "id": "universal-1797326511402-884228378-dcmum",
+      "release_tag": "Friday",
+      "asset_id": 884228378,
+      "asset_name": "short_09_package.zip",
+      "scheduled_at": "2026-12-15T17:32:00.000Z",
+      "status": "pending"
     }
   ]
 }
