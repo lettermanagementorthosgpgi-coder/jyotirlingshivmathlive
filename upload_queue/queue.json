@@ -2598,7 +2598,8 @@
       "asset_id": 878325298,
       "asset_name": "short_10_package.zip",
       "scheduled_at": "2026-12-14T16:30:00.000Z",
-      "status": "uploading"
+      "status": "error",
+      "error": "Release asset missing: short_10_package.zip"
     },
     {
       "id": "universal-1797325958250-884251376-oyjd6",
