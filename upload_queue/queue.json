@@ -2660,6 +2660,14 @@
       "youtube_url": "https://www.youtube.com/watch?v=uZr6fXeFyBg",
       "processed_at": "2026-12-15T09:17:56.505208+00:00",
       "message": "YouTube scheduled; it will become Public at the selected time."
+    },
+    {
+      "id": "universal-1797326309162-884280514-e8nsc",
+      "release_tag": "Friday",
+      "asset_id": 884280514,
+      "asset_name": "short_06_package.zip",
+      "scheduled_at": "2026-12-15T14:32:00.000Z",
+      "status": "pending"
     }
   ]
 }
