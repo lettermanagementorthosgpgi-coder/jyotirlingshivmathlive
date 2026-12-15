@@ -2691,7 +2691,8 @@
       "asset_id": 884222829,
       "asset_name": "short_08_package.zip",
       "scheduled_at": "2026-12-15T16:32:00.000Z",
-      "status": "uploading"
+      "status": "error",
+      "error": "Release asset missing: short_08_package.zip"
     }
   ]
 }
