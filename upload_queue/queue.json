@@ -2702,6 +2702,14 @@
       "scheduled_at": "2026-12-15T17:32:00.000Z",
       "status": "error",
       "error": "Release asset missing: short_09_package.zip"
+    },
+    {
+      "id": "universal-1797330404118-884316187-19jwx",
+      "release_tag": "Friday",
+      "asset_id": 884316187,
+      "asset_name": "short_10_package.zip",
+      "scheduled_at": "2026-12-15T17:30:00.000Z",
+      "status": "pending"
     }
   ]
 }
