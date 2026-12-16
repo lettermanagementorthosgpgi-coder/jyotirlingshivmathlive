@@ -2829,7 +2829,11 @@
       "asset_id": 889997754,
       "asset_name": "short_10_package.zip",
       "scheduled_at": "2026-12-16T19:30:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "c2Tah-oNLWA",
+      "youtube_url": "https://www.youtube.com/watch?v=c2Tah-oNLWA",
+      "processed_at": "2026-12-16T11:00:37.267470+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     }
   ]
 }
