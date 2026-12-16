@@ -2769,7 +2769,11 @@
       "asset_id": 889972671,
       "asset_name": "short_05_package.zip",
       "scheduled_at": "2026-12-16T15:15:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "Jp17TtKormA",
+      "youtube_url": "https://www.youtube.com/watch?v=Jp17TtKormA",
+      "processed_at": "2026-12-16T10:59:44.215370+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "universal-1797418721622-889977855-v3gya",
