@@ -1,0 +1,46 @@
+name: BhagvadGita Video to Friday Release
+
+on:
+  schedule:
+    # 06:00 Asia/Kolkata = 00:30 UTC
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bhagvadgita-release-uploader
+  cancel-in-progress: false
+
+jobs:
+  upload-latest-gita-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+      YOUTUBE_CHANNEL_ID: UC2sBCYCH6Kb9dgqQN3vVgFw
+      RELEASE_TAG: Friday
+    steps:
+      - name: Checkout dedicated uploader module
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install YouTube downloader
+        run: python -m pip install --upgrade yt-dlp
+
+      - name: Validate uploader syntax
+        run: python -m py_compile youtube_release_uploader/download_video.py
+
+      - name: Find, validate and upload latest BhagvadGita video
+        run: python youtube_release_uploader/download_video.py
