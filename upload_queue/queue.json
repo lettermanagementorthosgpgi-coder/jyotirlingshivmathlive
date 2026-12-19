@@ -3129,7 +3129,11 @@
       "asset_id": 904892271,
       "asset_name": "short_05_package.zip",
       "scheduled_at": "2026-12-19T12:33:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "n7GadcyVnak",
+      "youtube_url": "https://www.youtube.com/watch?v=n7GadcyVnak",
+      "processed_at": "2026-12-19T07:36:11.405057+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "universal-1797665707562-904894156-4wyub",
