@@ -16,7 +16,7 @@ OUTPUT = Path("shorts_output")
 
 
 def run(command, timeout=1500):
-    print("FFmpeg started; maximum time for this Short: 15 minutes.", flush=True)
+    print("FFmpeg started; maximum time for this Short: 25 minutes.", flush=True)
     try:
         subprocess.run(command, check=True, timeout=timeout)
     except subprocess.TimeoutExpired as exc:
