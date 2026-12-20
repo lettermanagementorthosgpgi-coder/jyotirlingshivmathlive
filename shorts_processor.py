@@ -15,7 +15,7 @@ MANIFEST_PATH = INPUT / "shorts_manifest.json"
 OUTPUT = Path("shorts_output")
 
 
-def run(command, timeout=900):
+def run(command, timeout=1500):
     print("FFmpeg started; maximum time for this Short: 15 minutes.", flush=True)
     try:
         subprocess.run(command, check=True, timeout=timeout)
