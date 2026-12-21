@@ -3357,7 +3357,11 @@
       "asset_id": 914494007,
       "asset_name": "short_06_package.zip",
       "scheduled_at": "2026-12-21T12:45:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "_PhiTE4a5ms",
+      "youtube_url": "https://www.youtube.com/watch?v=_PhiTE4a5ms",
+      "processed_at": "2026-12-21T07:39:00.051893+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "universal-1797838671730-914500614-5hych",
