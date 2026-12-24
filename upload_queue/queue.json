@@ -270,7 +270,11 @@
       "asset_id": 933005973,
       "asset_name": "short_03_package.zip",
       "scheduled_at": "2026-12-24T10:30:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "MJJksH-wHHo",
+      "youtube_url": "https://www.youtube.com/watch?v=MJJksH-wHHo",
+      "processed_at": "2026-12-24T08:11:40.122756+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "universal-1798099863091-933008336-m7hgx",
