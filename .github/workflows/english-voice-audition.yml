@@ -1,0 +1,36 @@
+name: English Voice Audition — Isolated Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  voice-audition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout isolated test
+        uses: actions/checkout@v6
+      - name: Install FFmpeg and Python
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install free Piper TTS
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install piper-tts
+      - name: Generate identical audition paragraph in three voices
+        run: python english_dub/voice_audition.py
+      - name: Upload audition audio files
+        uses: actions/upload-artifact@v6
+        with:
+          name: english-voice-audition
+          path: voice-test-output/*
+          if-no-files-found: error
+          retention-days: 14
