@@ -59,8 +59,12 @@ def main():
         raise RuntimeError("Short 01 में subtitle cues नहीं मिले।")
 
     # Install the published offline Hindi-to-English Argos model.
-    model_file = work/"translate-hi_en-1_1.argosmodel"
-    urllib.request.urlretrieve("https://argos-net.com/v1/translate-hi_en-1_1.argosmodel", model_file)
+    model_file = work/"translate-hi_en-1.1.argosmodel"
+    model_url = "https://argosopentech.nyc3.digitaloceanspaces.com/argospm/translate-hi_en-1.1.argosmodel"
+    print(f"Downloading Argos Hindi→English model from official package mirror: {model_url}", flush=True)
+    urllib.request.urlretrieve(model_url, model_file)
+    if not model_file.exists() or model_file.stat().st_size < 1_000_000:
+        raise RuntimeError("Argos Hindi→English model download अधूरा या invalid है।")
     package.install_from_path(str(model_file))
     langs = translate.get_installed_languages()
     hi = next((x for x in langs if x.code == "hi"), None)
