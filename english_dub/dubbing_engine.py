@@ -6,6 +6,7 @@ wording is selected to fit each Hindi speech window.
 """
 import csv
 import itertools
+import hashlib
 import json
 import os
 import pathlib
@@ -246,8 +247,66 @@ def main():
     if not voice.exists():
         raise RuntimeError(f"Piper voice model missing: {VOICE_ID}")
     duration_cache, selected, review = {}, [], []
+    checkpoint_dir = ROOT / "checkpoints" / SHORT_ID
+    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+    checkpoint_path = checkpoint_dir / "checkpoint.json"
+
+    def sha256_file(path):
+        digest = hashlib.sha256()
+        with pathlib.Path(path).open("rb") as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(block)
+        return digest.hexdigest()
+
+    identity_inputs = {
+        "schema": 1, "short_id": SHORT_ID, "short_index": SHORT_INDEX, "release_tag": TAG,
+        "config_sha256": sha256_file(CONFIG_PATH),
+        "manifest_sha256": sha256_file(ROOT / "shorts_manifest.json"),
+        "source_sha256": sha256_file(ROOT / "source.mp4"),
+        "voice_id": VOICE_ID, "piper_length_scale": PIPER_LENGTH_SCALE,
+        "max_overflow": MAX_OVERFLOW,
+    }
+    identity = hashlib.sha256(json.dumps(identity_inputs, sort_keys=True).encode("utf-8")).hexdigest()
+    completed, selected_by_group = {}, {}
+    if checkpoint_path.exists():
+        try:
+            saved = json.loads(checkpoint_path.read_text(encoding="utf-8"))
+            if saved.get("identity") == identity:
+                for item in saved.get("completed", []):
+                    group_no = int(item["sentence_group"])
+                    entries = item["selected"]
+                    if all(pathlib.Path(wav).exists() for wav, _ in entries):
+                        completed[group_no] = item["review"]
+                        selected_by_group[group_no] = entries
+            else:
+                print("Checkpoint identity changed; starting a clean sentence sequence.", flush=True)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            print(f"Checkpoint unreadable ({exc}); starting a clean sentence sequence.", flush=True)
+
+    for group_no in sorted(completed):
+        selected.extend((pathlib.Path(wav), int(delay)) for wav, delay in selected_by_group[group_no])
+        review.append(completed[group_no])
+    if completed:
+        print(f"Resuming: reusing {len(completed)} completed sentence(s); next sentence is "
+              f"{max(completed) + 1}.", flush=True)
+
+    def save_checkpoint():
+        payload = {
+            "identity": identity, "identity_inputs": identity_inputs,
+            "completed": [
+                {"sentence_group": row["sentence_group"],
+                 "selected": selected_by_group[row["sentence_group"]], "review": row}
+                for row in review
+            ],
+        }
+        temporary = checkpoint_path.with_suffix(".json.tmp")
+        temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporary.replace(checkpoint_path)
 
     for group_no, (group, candidates) in enumerate(zip(groups, translations), start=1):
+        if group_no in completed:
+            print(f"{SHORT_ID} sentence {group_no}: checkpoint reused; skipping synthesis.", flush=True)
+            continue
         cue_start = max(0.0, min(float(c["start_seconds"])+offset for c in group))
         cue_end = min(clip_duration, max(float(c["end_seconds"])+offset for c in group))
         slots = [(max(a,cue_start), min(b,cue_end)) for a,b in intervals
@@ -289,16 +348,19 @@ def main():
         timing = " | ".join(
             f"{a:.2f}-{b:.2f}s: {chunk} ({spoken:.2f}s)"
             for (a,b), chunk, spoken in zip(slots, chunks, durations))
-        review.append({
+        review_row = {
             "short_id": SHORT_ID, "sentence_group": group_no,
             "hindi_source_full_sentence": hindi, "english_translation": chosen,
             "hindi_active_seconds": round(sum(b-a for a,b in slots), 3),
             "speech_windows": len(slots), "john_window_timing": timing,
             "candidate_number": candidate_no,
             "timing_note": f"Shared engine; Piper length_scale={PIPER_LENGTH_SCALE:.2f} (bounded modest slowdown); real pauses retained; review only; no publishing."
-        })
+        }
+        review.append(review_row)
+        selected_by_group[group_no] = [[str(wav), int(delay)] for wav, delay in wavs]
+        save_checkpoint()
         print(f"{SHORT_ID} sentence {group_no}: {len(slots)} speech windows; "
-              f"John voice {sum(durations):.2f}s; candidate {candidate_no}", flush=True)
+              f"John voice {sum(durations):.2f}s; candidate {candidate_no}; checkpoint saved.", flush=True)
 
     silent = ROOT / "picture.mp4"
     run(["ffmpeg", "-y", "-ss", start, "-i", ROOT/"source.mp4", "-t", clip_duration,
