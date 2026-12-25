@@ -1,0 +1,52 @@
+name: English Dub — Short 01 Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing Release tag containing source.mp4 and shorts_manifest.json
+        required: true
+        default: Friday
+
+permissions:
+  contents: write
+
+concurrency:
+  group: english-dub-short01-${{ inputs.release_tag }}
+  cancel-in-progress: false
+
+jobs:
+  dub-short-01:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout isolated test code
+        uses: actions/checkout@v4
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install free offline translation and voice tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install argostranslate piper-tts
+      - name: Translate and dub Short 01
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: python english_dub/dub_short01.py
+      - name: Keep test files as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: english-dub-short01-test
+          path: |
+            eng-short-01.mp4
+            work/eng-short-01.srt
+          if-no-files-found: error
+          retention-days: 14
