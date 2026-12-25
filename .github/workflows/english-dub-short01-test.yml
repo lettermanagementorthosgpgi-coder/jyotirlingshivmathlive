@@ -25,13 +25,13 @@ jobs:
     timeout-minutes: 120
     steps:
       - name: Checkout isolated test code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v6
       - name: Install FFmpeg
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
           cache: pip
@@ -46,11 +46,11 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag || 'Friday' }}
         run: python english_dub/dub_short01.py
       - name: Keep test files as workflow artifact
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: english-dub-short01-test
           path: |
-            eng-short-01-v5.mp4
-            work/eng-short-01-v5.srt
+            eng-short-01-v6.mp4
+            work/eng-short-01-v6.srt
           if-no-files-found: warn
           retention-days: 14
