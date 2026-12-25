@@ -125,8 +125,8 @@ def main():
             raise RuntimeError(f"Subtitle group {i} invalid or translation empty.")
 
     srt_path = work/"eng-short-01-v4.srt"
-    srt_path.write_text("\\n".join(
-        f"{i}\\n{srt_time(c['start'])} --> {srt_time(c['end'])}\\n{c['en']}\\n"
+    srt_path.write_text("\n".join(
+        f"{i}\n{srt_time(c['start'])} --> {srt_time(c['end'])}\n{c['en']}\n"
         for i,c in enumerate(translated,1)), encoding="utf-8")
 
     # Piper is a free offline neural English voice. Each spoken cue is fitted
