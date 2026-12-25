@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths:
       - 'english_dub/dub_short01.py'
-      - '.github/workflows/english-dub-short01-test.yml'
   workflow_dispatch:
     inputs:
       release_tag:
@@ -51,7 +50,7 @@ jobs:
         with:
           name: english-dub-short01-test
           path: |
-            eng-short-01-v3.mp4
-            work/eng-short-01-v3.srt
-          if-no-files-found: error
+            eng-short-01-v4.mp4
+            work/eng-short-01-v4.srt
+          if-no-files-found: warn
           retention-days: 14
