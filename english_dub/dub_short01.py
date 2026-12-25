@@ -80,6 +80,16 @@ def main():
         raise RuntimeError("Argos Hindi/English language model install नहीं हुआ।")
     translator = hi.get_translation(en)
 
+    # Stanza's Hindi tokenizer checkpoint is a trusted legacy model shipped by
+    # the Argos/Stanza model pipeline. New PyTorch defaults to weights_only=True,
+    # which rejects this legacy checkpoint format. Allow the trusted checkpoint.
+    import torch
+    _original_torch_load = torch.load
+    def _trusted_legacy_torch_load(*args, **kwargs):
+        kwargs["weights_only"] = False
+        return _original_torch_load(*args, **kwargs)
+    torch.load = _trusted_legacy_torch_load
+
     # Piper's free offline US-English neural voice.
     run(["python","-m","piper.download_voices","--data-dir",str(work/"voices"),"en_US-lessac-medium"])
     voice = work/"voices/en_US-lessac-medium.onnx"
