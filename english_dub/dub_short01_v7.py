@@ -1,3 +1,4 @@
+# v7 timing experiment: time-fit English TTS to each original Hindi subtitle-group window.
 import csv, json, os, pathlib, subprocess, urllib.request, urllib.parse
 import torch
 # This public Hugging Face Marian checkpoint uses the legacy PyTorch format.
