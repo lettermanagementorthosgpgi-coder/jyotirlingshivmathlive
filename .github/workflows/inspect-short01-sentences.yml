@@ -1,0 +1,22 @@
+name: Inspect Short 01 Hindi Sentence Cues
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'english_dub/inspect_short01_sentences.py'
+      - '.github/workflows/inspect-short01-sentences.yml'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Print exact Hindi cues from Friday manifest
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python english_dub/inspect_short01_sentences.py
