@@ -48,12 +48,12 @@ TRANSLATIONS=[
  "If a sacrifice is performed without requiring any material substance or offering, it cannot be placed in the category of a dravyayajna."],
 ["Is that clear?",
  "Is that clear now?",
- "We cannot call such a sacrifice a dravyayajna. Is that clear? Has the difference between these two kinds of sacrifice become clear?"]
+ "We cannot call such a sacrifice a dravyayajna. Is the difference clear to you now? Have you understood this point?"]
 ],
 [
 ["The suffix 'maya' after 'dravya' means predominance.",
  "The suffix 'maya' added to 'dravya' conveys abundance or predominance.",
- "The word 'dravya' is followed by the suffix 'maya', which is used here in the sense of abundance or predominance."],
+ "The word 'dravya' is followed by the suffix 'maya', which here conveys abundance or predominance, meaning that this substance is present in the greatest measure."],
 ["A pot made chiefly of clay is called mrinmaya.",
  "A vessel made predominantly of clay is called mrinmaya, or clay-made.",
  "For example, a vessel in which clay is the principal or predominant material is called mrinmaya, meaning made primarily of clay."]
@@ -215,12 +215,12 @@ def main():
     mix=work/"english-voice.wav"
     run(["ffmpeg","-y","-loglevel","error",*inputs,"-filter_complex",";".join(filters),
          "-map","[mix]","-ac","2","-ar","44100",mix])
-    output=pathlib.Path("eng-short-01-v9b.mp4")
+    output=pathlib.Path("eng-short-01-v9c.mp4")
     run(["ffmpeg","-y","-i",silent,"-i",mix,"-map","0:v:0","-map","1:a:0",
          "-c:v","copy","-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",output])
     if duration(output)<clip_duration-1.0: raise RuntimeError("Output MP4 duration unexpectedly short.")
 
-    review_path=work/"eng-short-01-v9b-review.csv"
+    review_path=work/"eng-short-01-v9c-review.csv"
     with review_path.open("w",newline="",encoding="utf-8-sig") as f:
         w=csv.DictWriter(f,fieldnames=list(review[0].keys())); w.writeheader(); w.writerows(review)
     owner,repo=REPO.split("/",1)
