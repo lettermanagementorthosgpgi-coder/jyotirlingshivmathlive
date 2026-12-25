@@ -189,7 +189,7 @@ def partition_candidates(words, slots, voice, cache, limit=32):
             high = count - remaining_slots
             for boundary in range(low, high + 1):
                 word = words[boundary - 1]
-                punctuation_bonus = -0.30 if re.search(r"[,;:.!?।॥][\\"'”’)]*$", word) else 0.0
+                punctuation_bonus = -0.30 if re.search(r"""[,;:.!?।॥]+["'”’)]*$""", word) else 0.0
                 candidate_score = score + abs(prefix[boundary] - target) / max(total_weight, 1) + punctuation_bonus
                 # Prefer one brief word in a sub-second window, when that word
                 # already occurs at this position in the reviewed translation.
