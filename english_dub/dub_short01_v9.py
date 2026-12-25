@@ -13,15 +13,15 @@ TRANSLATIONS=[
 [
 ["Today, we discuss Bhagavad Gita, Chapter Four, Verse 33.",
  "Today, we are discussing Chapter Four, Verse 33 of the Bhagavad Gita.",
- "Today, we are here to discuss the thirty-third verse of Chapter Four of the Bhagavad Gita."],
+ "Today, we are here with you to discuss the thirty-third verse of Chapter Four of the Bhagavad Gita. Let us begin our discussion."],
 ["The verse teaches: the sacrifice of knowledge is superior to material sacrifice, O Arjuna.",
- "It says that the sacrifice of knowledge is superior to the sacrifice of material possessions, O Arjuna.",
+ "The verse says that the sacrifice of knowledge is superior to the sacrifice of material possessions, O Arjuna, the scorcher of enemies.",
  "O Arjuna, the sacrifice performed through knowledge is superior to a sacrifice made with material offerings."]
 ],
 [
 ["All actions culminate in knowledge.",
  "All actions ultimately culminate in knowledge.",
- "The verse concludes that all actions, in their entirety, ultimately culminate in knowledge."],
+ "The verse concludes that all actions, without exception, ultimately reach their culmination in knowledge. This is its central teaching."],
 ["This is today's verse. Let us understand its traditional meaning.",
  "This is today's verse. Let us first understand its traditional explanation.",
  "This is the verse for today. Let us begin by understanding its classical interpretation."]
@@ -29,7 +29,7 @@ TRANSLATIONS=[
 [
 ["Some sacrifices require material substances and ritual actions.",
  "Certain sacrifices require material substances as well as ritual actions.",
- "There are sacrifices in which both material substances and ritual actions are required."],
+ "There are many forms of sacrifice in which material substances and the performance of ritual actions are both required."],
 ["These are called dravyamaya yajnas—material-based sacrifices.",
  "All such sacrifices are called dravyamaya yajnas, or material-based sacrifices.",
  "Sacrifices in which material offerings predominate are known as dravyamaya yajnas."]
@@ -40,23 +40,23 @@ TRANSLATIONS=[
  "Put simply, a sacrifice or any act of worship may be performed using material offerings."],
 ["Such a sacrifice is called a dravyayajna.",
  "When material substances are used, we call it a dravyayajna.",
- "Any such sacrifice in which material substances are used is called a dravyayajna."]
+ "Whenever a sacrifice or act of worship uses material substances as offerings, that form of sacrifice is called a dravyayajna."]
 ],
 [
 ["A sacrifice without material offerings is not a dravyayajna.",
  "If a sacrifice needs no material offerings, it cannot be called a dravyayajna.",
- "Even when a sacrifice requires no material substance, we cannot classify it as a dravyayajna."],
+ "If a sacrifice is performed without requiring any material substance or offering, it cannot be placed in the category of a dravyayajna."],
 ["Is that clear?",
  "Is that clear now?",
- "I hope the distinction is clear."]
+ "We cannot call such a sacrifice a dravyayajna. Is that clear? Has the difference between these two kinds of sacrifice become clear?"]
 ],
 [
 ["The suffix 'maya' after 'dravya' means predominance.",
  "The suffix 'maya' added to 'dravya' conveys abundance or predominance.",
- "In the word 'dravyamaya', the suffix 'maya' expresses the predominance of that substance."],
+ "The word 'dravya' is followed by the suffix 'maya', which is used here in the sense of abundance or predominance."],
 ["A pot made chiefly of clay is called mrinmaya.",
  "A vessel made predominantly of clay is called mrinmaya, or clay-made.",
- "For example, a vessel in which clay is the predominant material is called mrinmaya."]
+ "For example, a vessel in which clay is the principal or predominant material is called mrinmaya, meaning made primarily of clay."]
 ],
 [
 ["A sacrifice dominated by material offerings is dravyamaya.",
@@ -69,7 +69,7 @@ TRANSLATIONS=[
 [
 ["A dravyayajna requires material offerings.",
  "A material sacrifice requires material offerings.",
- "In a dravyayajna, material substances are required."],
+ "In a dravyayajna, material substances or offerings are required. Such a sacrifice depends on the use of material things."],
 ["A jnanayajna needs neither materials nor even ritual action.",
  "A sacrifice of knowledge needs no material substances—not even ritual action.",
  "By contrast, a jnanayajna requires no material offerings; according to this explanation, it does not even require ritual action."]
@@ -215,12 +215,12 @@ def main():
     mix=work/"english-voice.wav"
     run(["ffmpeg","-y","-loglevel","error",*inputs,"-filter_complex",";".join(filters),
          "-map","[mix]","-ac","2","-ar","44100",mix])
-    output=pathlib.Path("eng-short-01-v9.mp4")
+    output=pathlib.Path("eng-short-01-v9b.mp4")
     run(["ffmpeg","-y","-i",silent,"-i",mix,"-map","0:v:0","-map","1:a:0",
          "-c:v","copy","-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",output])
     if duration(output)<clip_duration-1.0: raise RuntimeError("Output MP4 duration unexpectedly short.")
 
-    review_path=work/"eng-short-01-v9-review.csv"
+    review_path=work/"eng-short-01-v9b-review.csv"
     with review_path.open("w",newline="",encoding="utf-8-sig") as f:
         w=csv.DictWriter(f,fieldnames=list(review[0].keys())); w.writeheader(); w.writerows(review)
     owner,repo=REPO.split("/",1)
