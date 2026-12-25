@@ -1,0 +1,326 @@
+"""Reusable Hindi-to-English dubbing engine for every English Short.
+
+Inputs are per-short JSON configuration plus a release containing source.mp4 and
+shorts_manifest.json. Speech is synthesized with Piper at its normal rate.
+"""
+import csv
+import itertools
+import json
+import os
+import pathlib
+import re
+import subprocess
+import urllib.parse
+import urllib.request
+
+API = "https://api.github.com"
+ROOT = pathlib.Path("work")
+ROOT.mkdir(exist_ok=True)
+REPO = os.environ["GITHUB_REPOSITORY"]
+TOKEN = os.environ["GITHUB_TOKEN"]
+TAG = os.environ.get("RELEASE_TAG", "Friday")
+SHORT_ID = os.environ.get("SHORT_ID", "short-01")
+SHORT_INDEX = int(os.environ.get("SHORT_INDEX", "0"))
+CONFIG_PATH = pathlib.Path(os.environ.get("SHORT_CONFIG", f"english_dub/configs/{SHORT_ID}.json"))
+VOICE_ID = os.environ.get("PIPER_VOICE", "en_US-john-medium")
+MAX_OVERFLOW = float(os.environ.get("MAX_WINDOW_OVERFLOW", "1.08"))
+
+
+def api_get(url, accept="application/vnd.github+json"):
+    headers = {"Authorization": f"Bearer {TOKEN}", "Accept": accept,
+               "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "Jyotirling-Shared-Dubbing-Engine"}
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=300) as response:
+        return response.read()
+
+
+def download_release_asset(name, destination):
+    owner, repo = REPO.split("/", 1)
+    release = json.loads(api_get(f"{API}/repos/{owner}/{repo}/releases/tags/{urllib.parse.quote(TAG)}"))
+    asset = next((item for item in release.get("assets", []) if item["name"] == name), None)
+    if not asset:
+        raise RuntimeError(f"Release {TAG!r} does not contain required asset {name!r}.")
+    data = api_get(asset["url"], "application/octet-stream")
+    pathlib.Path(destination).write_bytes(data)
+    print(f"Downloaded {name}: {len(data)} bytes", flush=True)
+
+
+def run(command):
+    print("+", " ".join(map(str, command)), flush=True)
+    subprocess.run(list(map(str, command)), check=True)
+
+
+def media_duration(path):
+    return float(subprocess.check_output(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=noprint_wrappers=1:nokey=1", str(path)], text=True).strip())
+
+
+def parse_sbv(path):
+    """Parse YouTube SBV cues; timestamps become seconds and cue text is retained."""
+    content = pathlib.Path(path).read_text(encoding="utf-8-sig")
+    blocks = re.split(r"\r?\n\s*\r?\n", content.strip())
+    cues = []
+    pattern = re.compile(r"(\d+):(\d{2}):(\d{2})\.(\d{3}),(\d+):(\d{2}):(\d{2})\.(\d{3})")
+    for block in blocks:
+        lines = block.splitlines()
+        if not lines:
+            continue
+        match = pattern.fullmatch(lines[0].strip())
+        if not match:
+            continue
+        v = [int(x) for x in match.groups()]
+        start = v[0]*3600 + v[1]*60 + v[2] + v[3]/1000
+        end = v[4]*3600 + v[5]*60 + v[6] + v[7]/1000
+        text = " ".join(x.strip() for x in lines[1:] if x.strip())
+        if text:
+            cues.append({"start_seconds": start, "end_seconds": end, "text": text})
+    if not cues:
+        raise RuntimeError(f"No SBV subtitle cues could be parsed from {path}.")
+    return cues
+
+
+def load_cues(clip):
+    cues = clip.get("subtitles")
+    if isinstance(cues, list) and cues:
+        return cues
+    sbv_path = clip.get("sbv_path")
+    if sbv_path and pathlib.Path(sbv_path).exists():
+        return parse_sbv(sbv_path)
+    raise RuntimeError("Short has no subtitle cues and no accessible sbv_path in its config.")
+
+
+def is_sentence_end(text):
+    return bool(re.search(r"(?:[.!?।॥]+|…|…[\"'”’)]*)[\"'”’)]*\s*$", text.strip()))
+
+
+def group_complete_sentences(cues):
+    """Join cue fragments until a real sentence-ending mark; never split at cue boundaries."""
+    groups, pending = [], []
+    for cue in cues:
+        pending.append(cue)
+        if is_sentence_end(str(cue.get("text", ""))):
+            groups.append(pending)
+            pending = []
+    if pending:
+        if groups:
+            groups[-1].extend(pending)
+        else:
+            groups.append(pending)
+    return groups
+
+
+def speech_intervals(audio):
+    proc = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-i", str(audio), "-af", "silencedetect=noise=-32dB:d=0.22",
+         "-f", "null", "-"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=False)
+    total = media_duration(audio)
+    raw, cursor, in_silence = [], 0.0, False
+    for match in re.finditer(r"silence_start:\s*([0-9.]+)|silence_end:\s*([0-9.]+)", proc.stderr):
+        if match.group(1) is not None:
+            start = float(match.group(1))
+            if start - cursor >= 0.16:
+                raw.append((cursor, start))
+            in_silence = True
+        else:
+            cursor = float(match.group(2))
+            in_silence = False
+    if not in_silence and total - cursor >= 0.16:
+        raw.append((cursor, total))
+    merged = []
+    for start, end in raw:
+        if merged and start - merged[-1][1] < 0.42:
+            merged[-1] = (merged[-1][0], end)
+        else:
+            merged.append((start, end))
+    return merged
+
+
+def overlap(a, b, c, d):
+    return max(0.0, min(b, d) - max(a, c))
+
+
+def piper_duration(text, voice, cache):
+    key = re.sub(r"\s+", " ", text.strip())
+    if key not in cache:
+        path = ROOT / f"probe-{len(cache):04}.wav"
+        run(["python", "-m", "piper", "-m", str(voice), "-f", path, "--", key])
+        cache[key] = media_duration(path)
+    return cache[key]
+
+
+def partition_candidates(words, slots, voice, cache, limit=24):
+    """Beam-search phrase boundaries, estimating duration from Piper word/phrase probes."""
+    count, k = len(words), len(slots)
+    if k == 1:
+        return [([" ".join(words)], [0.0])]
+    if count < 2*k:
+        return []
+    # Probe each word once. Character count is used only to seed a narrow search;
+    # actual candidate chunks are synthesized and measured before acceptance.
+    weights = [max(1.0, len(re.sub(r"[^A-Za-z0-9']", "", w))) for w in words]
+    total_weight = sum(weights)
+    target_cum = []
+    running = 0.0
+    for slot in slots[:-1]:
+        running += slot[1] - slot[0]
+        target_cum.append(running / sum(b-a for a,b in slots) * total_weight)
+    beam = [(0.0, 0, [])]
+    for boundary_index, target in enumerate(target_cum):
+        next_beam = []
+        remaining_slots = k - boundary_index - 1
+        for score, previous, cuts in beam:
+            low = previous + 2
+            high = count - 2*remaining_slots
+            cumulative = 0.0
+            for idx in range(previous, count):
+                cumulative += weights[idx]
+                if idx + 1 < low or idx + 1 > high:
+                    continue
+                # Penalize non-phrase boundaries; punctuation is a strong preference.
+                punctuation_bonus = 0.0
+                if re.search(r"[,;:.!?।॥]$", words[idx]):
+                    punctuation_bonus = -0.35
+                candidate_score = score + abs(cumulative-target)/max(total_weight, 1) + punctuation_bonus
+                next_beam.append((candidate_score, idx+1, cuts+[idx+1]))
+        beam = sorted(next_beam, key=lambda item: item[0])[:limit]
+    results = []
+    for _, _, cuts in beam:
+        bounds = [0] + cuts + [count]
+        chunks = [" ".join(words[bounds[i]:bounds[i+1]]) for i in range(k)]
+        # Keep sentence fragments readable; insert light punctuation at phrase joins.
+        for i in range(len(chunks)-1):
+            if not re.search(r"[,;:.!?।॥]$", chunks[i]):
+                chunks[i] += ","
+        results.append((chunks, cuts))
+    return results
+
+
+def main():
+    config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    if config.get("short_id") != SHORT_ID:
+        raise RuntimeError("SHORT_ID does not match the selected per-short configuration.")
+    download_release_asset(config.get("video_asset", "source.mp4"), ROOT / "source.mp4")
+    download_release_asset(config.get("manifest_asset", "shorts_manifest.json"), ROOT / "shorts_manifest.json")
+    manifest = json.loads((ROOT / "shorts_manifest.json").read_text(encoding="utf-8-sig"))
+    shorts = manifest.get("shorts", [])
+    if SHORT_INDEX < 0 or SHORT_INDEX >= len(shorts):
+        raise RuntimeError(f"SHORT_INDEX {SHORT_INDEX} is outside manifest shorts list ({len(shorts)}).")
+    clip = shorts[SHORT_INDEX]
+    start, end = float(clip["start_seconds"]), float(clip["end_seconds"])
+    clip_duration = end - start
+    if not 0 < clip_duration <= 180:
+        raise RuntimeError(f"Invalid clip duration: {clip_duration:.2f}s")
+    cues = load_cues(clip)
+    groups = group_complete_sentences(cues)
+    translations = config.get("translations", [])
+    if len(translations) != len(groups):
+        raise RuntimeError(
+            f"{SHORT_ID}: detected {len(groups)} complete sentence groups but config has "
+            f"{len(translations)} translation groups. Review the SBV punctuation and config before running.")
+    if any(not candidates for candidates in translations):
+        raise RuntimeError("Every sentence group must have at least one reviewed English translation candidate.")
+
+    audio = ROOT / "source-speech-detect.wav"
+    run(["ffmpeg", "-y", "-loglevel", "error", "-ss", start, "-i", ROOT/"source.mp4",
+         "-t", clip_duration, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", audio])
+    intervals = speech_intervals(audio)
+    # SBV/manifest timestamps may be clip-relative or source-video absolute.
+    offset_scores = []
+    for offset in (0.0, -start):
+        score = sum(overlap(a,b,float(c["start_seconds"])+offset,float(c["end_seconds"])+offset)
+                    for group in groups for c in group for a,b in intervals)
+        offset_scores.append((score, offset))
+    _, offset = max(offset_scores)
+    print(f"Subtitle timestamp offset: {offset:.3f}s", flush=True)
+
+    run(["python", "-m", "piper.download_voices", "--data-dir", str(ROOT/"voices"), VOICE_ID])
+    voice = ROOT / "voices" / f"{VOICE_ID}.onnx"
+    if not voice.exists():
+        raise RuntimeError(f"Piper voice model missing: {VOICE_ID}")
+    duration_cache, selected, review = {}, [], []
+
+    for group_no, (group, candidates) in enumerate(zip(groups, translations), start=1):
+        cue_start = max(0.0, min(float(c["start_seconds"])+offset for c in group))
+        cue_end = min(clip_duration, max(float(c["end_seconds"])+offset for c in group))
+        slots = [(max(a,cue_start), min(b,cue_end)) for a,b in intervals
+                 if b > cue_start and a < cue_end and min(b,cue_end)-max(a,cue_start) >= 0.30]
+        if not slots:
+            raise RuntimeError(f"{SHORT_ID} sentence {group_no}: no detected Hindi speech windows.")
+        best = None
+        diagnostics = []
+        for candidate_no, candidate in enumerate(candidates, start=1):
+            words = candidate.split()
+            partitions = partition_candidates(words, slots, voice, duration_cache)
+            for chunks, cuts in partitions:
+                wavs, durations, fits = [], [], True
+                for part_no, (chunk, (a,b)) in enumerate(zip(chunks, slots), start=1):
+                    wav = ROOT / f"{SHORT_ID}-sentence-{group_no:02}-part-{part_no:02}-candidate-{candidate_no}.wav"
+                    run(["python", "-m", "piper", "-m", str(voice), "-f", wav, "--", chunk])
+                    spoken = media_duration(wav)
+                    available = b-a
+                    diagnostics.append((candidate_no, part_no, available, spoken))
+                    if spoken > available * MAX_OVERFLOW:
+                        fits = False
+                    wavs.append((wav, round(a*1000)))
+                    durations.append(spoken)
+                if fits:
+                    active = sum(b-a for a,b in slots)
+                    score = abs(active-sum(durations)) + sum(max(0.0, d-(b-a)) for d, (a,b) in zip(durations, slots))*4
+                    if best is None or score < best[0]:
+                        best = (score, candidate, chunks, wavs, durations, candidate_no)
+        if best is None:
+            detail = " | ".join(f"candidate {c} part {p}: Hindi {a:.2f}s / English {d:.2f}s"
+                                for c,p,a,d in diagnostics[-min(24,len(diagnostics)):])
+            raise RuntimeError(
+                f"{SHORT_ID} sentence {group_no}: no natural-speed partition fits the Hindi speech windows. "
+                f"No voice slowing was applied. Last measurements: {detail}")
+        _, chosen, chunks, wavs, durations, candidate_no = best
+        selected.extend(wavs)
+        hindi = " ".join(str(c.get("text", "")).strip() for c in group)
+        timing = " | ".join(
+            f"{a:.2f}-{b:.2f}s: {chunk} ({spoken:.2f}s)"
+            for (a,b), chunk, spoken in zip(slots, chunks, durations))
+        review.append({
+            "short_id": SHORT_ID, "sentence_group": group_no,
+            "hindi_source_full_sentence": hindi, "english_translation": chosen,
+            "hindi_active_seconds": round(sum(b-a for a,b in slots), 3),
+            "speech_windows": len(slots), "john_window_timing": timing,
+            "candidate_number": candidate_no,
+            "timing_note": "Shared engine; natural Piper speed; real pauses retained; review only; no publishing."
+        })
+        print(f"{SHORT_ID} sentence {group_no}: {len(slots)} speech windows; "
+              f"John voice {sum(durations):.2f}s; candidate {candidate_no}", flush=True)
+
+    silent = ROOT / "picture.mp4"
+    run(["ffmpeg", "-y", "-ss", start, "-i", ROOT/"source.mp4", "-t", clip_duration,
+         "-an", "-vf", "scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280",
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p",
+         "-movflags", "+faststart", silent])
+    inputs, filters = [], []
+    for index, (wav, delay) in enumerate(selected):
+        inputs += ["-i", wav]
+        filters.append(f"[{index}:a]adelay={delay}|{delay},volume=1.0[a{index}]")
+    labels = "".join(f"[a{index}]" for index in range(len(selected)))
+    filters.append(f"{labels}amix=inputs={len(selected)}:duration=longest:normalize=0,"
+                   f"apad,atrim=duration={clip_duration:.3f}[mix]")
+    mix = ROOT / "english-voice.wav"
+    run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(filters),
+         "-map", "[mix]", "-ac", "2", "-ar", "44100", mix])
+    output = pathlib.Path(f"eng-{SHORT_ID}-shared-john-review.mp4")
+    run(["ffmpeg", "-y", "-i", silent, "-i", mix, "-map", "0:v:0", "-map", "1:a:0",
+         "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", output])
+    if media_duration(output) < clip_duration - 1.0:
+        raise RuntimeError("Output MP4 duration unexpectedly short.")
+    review_path = ROOT / f"eng-{SHORT_ID}-shared-review.csv"
+    with review_path.open("w", newline="", encoding="utf-8-sig") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(review[0].keys()))
+        writer.writeheader()
+        writer.writerows(review)
+    print(f"SUCCESS: shared engine test for {SHORT_ID}. Review only; no release upload or publication.", flush=True)
+    for row in review:
+        print(f"HI {row['sentence_group']}: {row['hindi_source_full_sentence']}", flush=True)
+        print(f"EN {row['sentence_group']}: {row['english_translation']}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
