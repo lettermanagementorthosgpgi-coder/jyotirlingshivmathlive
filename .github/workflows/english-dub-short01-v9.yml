@@ -1,4 +1,4 @@
-name: English Dub — Short 01 v9 Natural-Speed Translation Fit
+name: English Dub — Short 01 v9b Natural-Speed Translation Fit
 
 on:
   push:
@@ -49,9 +49,9 @@ jobs:
       - name: Keep v9 test files as workflow artifact
         uses: actions/upload-artifact@v6
         with:
-          name: english-dub-short01-v9-test
+          name: english-dub-short01-v9b-test
           path: |
-            eng-short-01-v9.mp4
-            work/eng-short-01-v9-review.csv
+            eng-short-01-v9b.mp4
+            work/eng-short-01-v9b-review.csv
           if-no-files-found: error
           retention-days: 14
