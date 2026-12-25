@@ -23,7 +23,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: english-dub-v15-shared-engine-\${{ inputs.short_id || 'short-01' }}
+  group: english-dub-v15-shared-engine-${{ inputs.short_id || 'short-01' }}
   cancel-in-progress: false
 jobs:
   review:
@@ -46,19 +46,19 @@ jobs:
           python -m pip install piper-tts
       - name: Build review-only English dub with shared engine
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: \${{ github.repository }}
-          SHORT_ID: \${{ inputs.short_id || 'short-01' }}
-          SHORT_INDEX: \${{ inputs.short_index || '0' }}
-          RELEASE_TAG: \${{ inputs.release_tag || 'Friday' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          SHORT_ID: ${{ inputs.short_id || 'short-01' }}
+          SHORT_INDEX: ${{ inputs.short_index || '0' }}
+          RELEASE_TAG: ${{ inputs.release_tag || 'Friday' }}
         run: python english_dub/dubbing_engine.py
       - name: Upload review artifact only
         if: success()
         uses: actions/upload-artifact@v6
         with:
-          name: english-dub-\${{ inputs.short_id || 'short-01' }}-shared-engine-review
+          name: english-dub-${{ inputs.short_id || 'short-01' }}-shared-engine-review
           path: |
-            eng-\${{ inputs.short_id || 'short-01' }}-shared-john-review.mp4
-            work/eng-\${{ inputs.short_id || 'short-01' }}-shared-review.csv
+            eng-${{ inputs.short_id || 'short-01' }}-shared-john-review.mp4
+            work/eng-${{ inputs.short_id || 'short-01' }}-shared-review.csv
           if-no-files-found: error
           retention-days: 14
