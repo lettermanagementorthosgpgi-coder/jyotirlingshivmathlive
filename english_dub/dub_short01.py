@@ -52,8 +52,8 @@ def main():
     clip = shorts[0]
     start, end = float(clip["start_seconds"]), float(clip["end_seconds"])
     clip_duration = end-start
-    if not (0 < clip_duration <= 60):
-        raise RuntimeError(f"Short 01 duration invalid: {clip_duration:.2f}s")
+    if not (0 < clip_duration <= 180):
+        raise RuntimeError(f"Short 01 duration invalid (allowed 0–180s): {clip_duration:.2f}s")
     cues = clip.get("subtitles")
     if not isinstance(cues, list) or not cues:
         raise RuntimeError("Short 01 में subtitle cues नहीं मिले।")
