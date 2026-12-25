@@ -178,16 +178,30 @@ def partition_candidates(words, slots, voice, cache, limit=32):
         target_cum.append(running / max(total_time, 0.001) * total_weight)
 
     beam = [(0.0, 0, [])]
+    short_spoken_words = {"and", "or", "but", "so", "yet", "to", "of", "in", "a", "an", "the",
+                          "yes", "no", "okay", "ok", "o"}
     for boundary_index, target in enumerate(target_cum):
         next_beam = []
         remaining_slots = k - boundary_index - 1
+        slot_duration = slots[boundary_index][1] - slots[boundary_index][0]
         for score, previous, cuts in beam:
             low = previous + 1
             high = count - remaining_slots
             for boundary in range(low, high + 1):
                 word = words[boundary - 1]
-                punctuation_bonus = -0.30 if re.search(r"[,;:.!?।॥][\"'”’)]*$", word) else 0.0
+                punctuation_bonus = -0.30 if re.search(r"[,;:.!?।॥][\\"'”’)]*$", word) else 0.0
                 candidate_score = score + abs(prefix[boundary] - target) / max(total_weight, 1) + punctuation_bonus
+                # Prefer one brief word in a sub-second window, when that word
+                # already occurs at this position in the reviewed translation.
+                # Never insert "OK" or "and" when the translation does not say it.
+                if slot_duration < 1.0:
+                    chunk_words = words[previous:boundary]
+                    if len(chunk_words) > 1:
+                        candidate_score += 2.5 + 0.5 * (len(chunk_words) - 2)
+                    elif re.sub(r"[^a-z]", "", chunk_words[0].lower()) in short_spoken_words:
+                        candidate_score -= 0.65
+                    else:
+                        candidate_score += 0.20
                 next_beam.append((candidate_score, boundary, cuts + [boundary]))
         beam = sorted(next_beam, key=lambda item: item[0])[:limit]
         if not beam:
@@ -317,7 +331,7 @@ def main():
         diagnostics = []
         for candidate_no, candidate in enumerate(candidates, start=1):
             words = candidate.split()
-            partitions = partition_candidates(words, slots, voice, duration_cache)
+            partitions = partition_candidates(words, slots, voice, duration_cache, limit=64)
             for partition_no, (chunks, cuts) in enumerate(partitions, start=1):
                 wavs, durations, fits = [], [], True
                 for part_no, (chunk, (a,b)) in enumerate(zip(chunks, slots), start=1):
