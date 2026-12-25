@@ -4,7 +4,8 @@ import torch
 # Its weights are from the trusted Helsinki-NLP model repository.
 _torch_load_original = torch.load
 def _torch_load_legacy_compatible(*args, **kwargs):
-    kwargs.setdefault('weights_only', False)
+    # Force legacy loading only for this pinned, trusted Helsinki-NLP checkpoint.
+    kwargs['weights_only'] = False
     return _torch_load_original(*args, **kwargs)
 torch.load = _torch_load_legacy_compatible
 from transformers import MarianMTModel, MarianTokenizer
