@@ -51,7 +51,7 @@ jobs:
         with:
           name: english-dub-short01-test
           path: |
-            eng-short-01.mp4
-            work/eng-short-01.srt
+            eng-short-01-v3.mp4
+            work/eng-short-01-v3.srt
           if-no-files-found: error
           retention-days: 14
