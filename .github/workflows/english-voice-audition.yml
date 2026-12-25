@@ -32,10 +32,20 @@ jobs:
           python -m pip install piper-tts
       - name: Generate identical audition paragraph in three voices
         run: python english_dub/voice_audition.py
-      - name: Upload audition audio files
+      - name: Convert auditions to compact MP3 files
+        run: |
+          mkdir -p voice-test-mp3
+          for f in voice-test-output/*.wav; do
+            [ -f "$f" ] || continue
+            name="$(basename "$f" .wav)"
+            ffmpeg -y -i "$f" -codec:a libmp3lame -b:a 96k "voice-test-mp3/$name.mp3"
+          done
+          cp voice-test-output/LISTENING-GUIDE.txt voice-test-mp3/ 2>/dev/null || true
+          ls -lh voice-test-mp3
+      - name: Upload compact audition audio files
         uses: actions/upload-artifact@v6
         with:
-          name: english-voice-audition
-          path: voice-test-output/*
+          name: english-voice-audition-mp3
+          path: voice-test-mp3/*
           if-no-files-found: error
           retention-days: 14
