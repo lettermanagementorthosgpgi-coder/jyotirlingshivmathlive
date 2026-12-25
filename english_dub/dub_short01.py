@@ -8,7 +8,7 @@ def _torch_load_legacy_compatible(*args, **kwargs):
     kwargs['weights_only'] = False
     return _torch_load_original(*args, **kwargs)
 torch.load = _torch_load_legacy_compatible
-from transformers import MarianMTModel, MarianTokenizer
+from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
 
 REPO = os.environ["GITHUB_REPOSITORY"]
 TOKEN = os.environ["GITHUB_TOKEN"]
@@ -51,24 +51,55 @@ def srt_time(sec):
     return f"{h:02}:{m:02}:{s:02},{ms:03}"
 
 def translate_cues(cues):
-    print(f"Loading Hindi→English model: {MODEL_NAME}", flush=True)
+    # NLLB-200 handles ordinary Hindi more robustly than the earlier Marian
+    # checkpoint. Sanskrit verse lines are translated from a verified verse
+    # text instead of being passed through Hindi-only machine translation.
+    model_name = "facebook/nllb-200-distilled-600M"
+    print(f"Loading Hindi→English model: {model_name}", flush=True)
     torch.set_num_threads(2)
-    tokenizer = MarianTokenizer.from_pretrained(MODEL_NAME)
-    model = MarianMTModel.from_pretrained(MODEL_NAME)
+    tokenizer = AutoTokenizer.from_pretrained(model_name, src_lang="hin_Deva")
+    model = AutoModelForSeq2SeqLM.from_pretrained(model_name)
     model.eval()
-    source = [str(c.get("text","")).strip() for c in cues]
-    results = []
-    # Batch related subtitle cues together for efficient inference, while keeping
-    # each cue separate so its original timestamp can be retained.
-    for start in range(0, len(source), 8):
-        batch = source[start:start+8]
-        encoded = tokenizer(batch, return_tensors="pt", padding=True, truncation=True, max_length=256)
+    forced_bos = tokenizer.convert_tokens_to_ids("eng_Latn")
+
+    def norm(value):
+        return " ".join(str(value).replace("।", "").replace(",", "").split()).strip()
+
+    verified = {
+        norm("आज के अध्याय में आप सुनेंगे अध्याय आज का अध्याय है अध्याय चार श्लोक 32"):
+            "Today we will study the Bhagavad Gita, Chapter 4, Verse 32.",
+        norm("एवं बहु विधा यज्ञा विता ब्रह्मणो मुखे"):
+            "Many kinds of sacrifice are described in the Vedas.",
+        norm("कर्म जान विधतान सर्व जत्वा विमोसे"):
+            "Know that all these forms of sacrifice arise from action. Understanding this, you will attain liberation."
+    }
+    source = [str(c.get("text", "")).strip() for c in cues]
+    results = [""] * len(source)
+    pending = []
+    for i, text_hi in enumerate(source):
+        fixed = verified.get(norm(text_hi))
+        if fixed:
+            results[i] = fixed
+        else:
+            pending.append((i, text_hi))
+
+    for start in range(0, len(pending), 4):
+        batch_items = pending[start:start+4]
+        batch = [x[1] for x in batch_items]
+        encoded = tokenizer(batch, return_tensors="pt", padding=True,
+                            truncation=True, max_length=384)
         with torch.no_grad():
-            generated = model.generate(**encoded, num_beams=4, max_new_tokens=128,
-                                       no_repeat_ngram_size=3, early_stopping=True)
-        results.extend(tokenizer.batch_decode(generated, skip_special_tokens=True))
-        print(f"Translated cues {start+1}–{start+len(batch)} of {len(source)}", flush=True)
-    return [x.strip() for x in results]
+            generated = model.generate(
+                **encoded, forced_bos_token_id=forced_bos,
+                num_beams=4, max_new_tokens=160,
+                no_repeat_ngram_size=3
+            )
+        decoded = tokenizer.batch_decode(generated, skip_special_tokens=True)
+        for (idx, _), translated_text in zip(batch_items, decoded):
+            results[idx] = translated_text.strip()
+        print(f"Translated Hindi explanation cues {start+1}–{start+len(batch_items)} "
+              f"of {len(pending)}", flush=True)
+    return results
 
 def main():
     work = ROOT
@@ -96,7 +127,7 @@ def main():
             raise RuntimeError(f"Subtitle cue {i} invalid or translation empty.")
         translated.append({"start":a, "end":min(b,clip_duration), "hi":text_hi, "en":text_en})
 
-    srt_path = work/"eng-short-01-v2.srt"
+    srt_path = work/"eng-short-01-v3.srt"
     srt_path.write_text("\n".join(
         f"{i}\n{srt_time(c['start'])} --> {srt_time(c['end'])}\n{c['en']}\n"
         for i,c in enumerate(translated,1)), encoding="utf-8")
@@ -138,7 +169,7 @@ def main():
         if speed > 1.35:
             print(f"REVIEW: cue {i} needs {speed:.2f}x speed to fit {slot:.2f}s", flush=True)
 
-    review_path = work/"eng-short-01-v2-review.csv"
+    review_path = work/"eng-short-01-v3-review.csv"
     with review_path.open("w", newline="", encoding="utf-8-sig") as f:
         writer = csv.DictWriter(f, fieldnames=list(review_rows[0].keys()))
         writer.writeheader()
@@ -160,7 +191,7 @@ def main():
                    "apad,atrim=duration="+f"{clip_duration:.3f}"+"[mix]")
     run(["ffmpeg","-y","-loglevel","error",*inputs,"-filter_complex",";".join(filters),
          "-map","[mix]","-ac","2","-ar","44100",mix])
-    output = pathlib.Path("eng-short-01-v2.mp4")
+    output = pathlib.Path("eng-short-01-v3.mp4")
     run(["ffmpeg","-y","-i",silent_video,"-i",mix,"-map","0:v:0","-map","1:a:0",
          "-c:v","copy","-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",output])
     if duration(output) < clip_duration-1.0:
