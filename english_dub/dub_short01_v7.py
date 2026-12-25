@@ -15,6 +15,16 @@ TOKEN = os.environ["GITHUB_TOKEN"]
 TAG = os.environ.get("RELEASE_TAG", "Friday")
 ROOT = pathlib.Path("work")
 ROOT.mkdir(exist_ok=True)
+GITA_REFERENCE = json.loads(pathlib.Path("english_dub/gita_reference_4_32.json").read_text(encoding="utf-8"))
+
+def gita_reference_hint(source_text):
+    text = str(source_text).lower()
+    has_yajna = any(term in text for term in ("यज्ञ", "yajna", "yajya"))
+    has_brahma = any(term in text for term in ("ब्रह्म", "brahma", "brahmo"))
+    mentions_verse = any(term in text for term in ("4.32", "श्लोक 32", "श्लोक ३२", "verse 32", "verse thirty two", "बत्तीस"))
+    if has_yajna and has_brahma and mentions_verse:
+        return GITA_REFERENCE["english_reference_paraphrase"]
+    return ""
 API = "https://api.github.com"
 MODEL_NAME = "facebook/nllb-200-distilled-600M"
 
@@ -169,7 +179,8 @@ def main():
             "slot_seconds":round(slot,3), "voice_seconds":round(spoken,3),
             "speed_factor":round(speed,3), "timing_action":("speed up" if speed > 1.05 else ("slow down" if speed < 0.95 else "near original")),
             "review_flag":("CHECK FAST SPEECH" if speed > 1.35 else ("CHECK SLOW SPEECH" if speed < 0.75 else "")),
-            "hindi_group":cue["hi"], "english_group":cue["en"]
+            "hindi_group":cue["hi"], "english_group":cue["en"],
+            "gita_reference_4_32":gita_reference_hint(cue["hi"])
         })
         if speed > 1.35:
             print(f"REVIEW: group {i} needs {speed:.2f}x speed to fit {slot:.2f}s", flush=True)
