@@ -251,10 +251,10 @@ def main():
         for candidate_no, candidate in enumerate(candidates, start=1):
             words = candidate.split()
             partitions = partition_candidates(words, slots, voice, duration_cache)
-            for chunks, cuts in partitions:
+            for partition_no, (chunks, cuts) in enumerate(partitions, start=1):
                 wavs, durations, fits = [], [], True
                 for part_no, (chunk, (a,b)) in enumerate(zip(chunks, slots), start=1):
-                    wav = ROOT / f"{SHORT_ID}-sentence-{group_no:02}-part-{part_no:02}-candidate-{candidate_no}.wav"
+                    wav = ROOT / f"{SHORT_ID}-sentence-{group_no:02}-part-{part_no:02}-candidate-{candidate_no}-partition-{partition_no:02}.wav"
                     run(["python", "-m", "piper", "-m", str(voice), "-f", wav, "--", chunk])
                     spoken = media_duration(wav)
                     available = b-a
