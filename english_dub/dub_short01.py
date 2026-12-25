@@ -1,4 +1,4 @@
-import json, os, re, subprocess, urllib.request, urllib.parse, pathlib, sys
+import json, os, re, subprocess, urllib.request, urllib.parse, pathlib, sys, hashlib
 from argostranslate import package, translate
 
 REPO = os.environ["GITHUB_REPOSITORY"]
@@ -59,12 +59,19 @@ def main():
         raise RuntimeError("Short 01 में subtitle cues नहीं मिले।")
 
     # Install the published offline Hindi-to-English Argos model.
-    model_file = work/"translate-hi_en-1.1.argosmodel"
-    model_url = "https://argosopentech.nyc3.digitaloceanspaces.com/argospm/translate-hi_en-1.1.argosmodel"
-    print(f"Downloading Argos Hindi→English model from official package mirror: {model_url}", flush=True)
-    urllib.request.urlretrieve(model_url, model_file)
-    if not model_file.exists() or model_file.stat().st_size < 1_000_000:
-        raise RuntimeError("Argos Hindi→English model download अधूरा या invalid है।")
+    model_file = work/"translate-hi_en-1_1.argosmodel"
+    model_url = "https://huggingface.co/TiberiuCristianLeon/Argostranslate/resolve/52632ee42da594912409d9a2ccc601984385de4d/translate-hi_en-1_1.argosmodel"
+    print(f"Downloading Argos Hindi→English model from pinned Hugging Face mirror: {model_url}", flush=True)
+    req = urllib.request.Request(model_url, headers={"User-Agent":"Jyotirling-English-Dub-Test"})
+    with urllib.request.urlopen(req, timeout=600) as response, open(model_file, "wb") as target:
+        while True:
+            chunk = response.read(1024*1024)
+            if not chunk: break
+            target.write(chunk)
+    expected_sha256 = "f99eadf297073c0f5a320df5d634ebb73e9ab0b819404edf7bd0a0daf6b1ce43"
+    actual_sha256 = hashlib.sha256(model_file.read_bytes()).hexdigest()
+    if model_file.stat().st_size < 1_000_000 or actual_sha256 != expected_sha256:
+        raise RuntimeError(f"Argos model download invalid: size={model_file.stat().st_size}, sha256={actual_sha256}")
     package.install_from_path(str(model_file))
     langs = translate.get_installed_languages()
     hi = next((x for x in langs if x.code == "hi"), None)
