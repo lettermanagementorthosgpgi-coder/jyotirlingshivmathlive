@@ -1,0 +1,59 @@
+name: English Dub — Short 01 v7 Timing Test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'english_dub/dub_short01_v7.py'
+      - 'english_dub/gita_reference_4_32.json'
+      - '.github/workflows/english-dub-short01-v7.yml'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing Release tag containing source.mp4 and shorts_manifest.json
+        required: true
+        default: Friday
+
+permissions:
+  contents: write
+
+concurrency:
+  group: english-dub-short01-v7-${{ inputs.release_tag || 'Friday' }}
+  cancel-in-progress: false
+
+jobs:
+  dub-short-01-v7:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout isolated v7 test code
+        uses: actions/checkout@v6
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install free offline translation and voice tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install 'transformers==4.44.2' sentencepiece torch piper-tts
+      - name: Translate and dub Short 01 with v7 timing
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag || 'Friday' }}
+        run: python english_dub/dub_short01_v7.py
+      - name: Keep v7 test files as workflow artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: english-dub-short01-v7-test
+          path: |
+            eng-short-01-v7.mp4
+            work/eng-short-01-v7.srt
+            work/eng-short-01-v7-review.csv
+          if-no-files-found: warn
+          retention-days: 14
