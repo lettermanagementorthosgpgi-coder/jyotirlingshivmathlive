@@ -1,0 +1,64 @@
+name: English Dub — v15 Shared John Dubbing Engine
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'english_dub/dubbing_engine.py'
+      - 'english_dub/configs/short-01.json'
+      - '.github/workflows/english-dub-v15-shared-engine.yml'
+  workflow_dispatch:
+    inputs:
+      short_id:
+        description: Per-short configuration ID (for example short-01)
+        required: true
+        default: short-01
+      short_index:
+        description: Zero-based index in shorts_manifest.json
+        required: true
+        default: '0'
+      release_tag:
+        description: Release tag containing source.mp4 and shorts_manifest.json
+        required: true
+        default: Friday
+permissions:
+  contents: read
+concurrency:
+  group: english-dub-v15-shared-engine-\${{ inputs.short_id || 'short-01' }}
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout isolated shared-engine test
+        uses: actions/checkout@v6
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install free offline Piper TTS
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install piper-tts
+      - name: Build review-only English dub with shared engine
+        env:
+          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: \${{ github.repository }}
+          SHORT_ID: \${{ inputs.short_id || 'short-01' }}
+          SHORT_INDEX: \${{ inputs.short_index || '0' }}
+          RELEASE_TAG: \${{ inputs.release_tag || 'Friday' }}
+        run: python english_dub/dubbing_engine.py
+      - name: Upload review artifact only
+        if: success()
+        uses: actions/upload-artifact@v6
+        with:
+          name: english-dub-\${{ inputs.short_id || 'short-01' }}-shared-engine-review
+          path: |
+            eng-\${{ inputs.short_id || 'short-01' }}-shared-john-review.mp4
+            work/eng-\${{ inputs.short_id || 'short-01' }}-shared-review.csv
+          if-no-files-found: error
+          retention-days: 14
