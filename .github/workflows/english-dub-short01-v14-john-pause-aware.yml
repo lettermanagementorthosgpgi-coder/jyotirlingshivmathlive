@@ -1,0 +1,53 @@
+name: English Dub — Short 01 v14 John Pause-Aware Window Sync
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'english_dub/dub_short01_v14_john_pause_aware.py'
+      - '.github/workflows/english-dub-short01-v14-john-pause-aware.yml'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing Release tag containing source.mp4 and shorts_manifest.json
+        required: true
+        default: Friday
+permissions:
+  contents: read
+concurrency:
+  group: english-dub-short01-v14-john-pause-aware
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout isolated v14 test
+        uses: actions/checkout@v6
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install free offline Piper TTS
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install piper-tts
+      - name: Build pause-aware natural-speed John test
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag || 'Friday' }}
+        run: python english_dub/dub_short01_v14_john_pause_aware.py
+      - name: Upload v14 review artifact
+        if: success()
+        uses: actions/upload-artifact@v6
+        with:
+          name: english-dub-short01-v14-john-pause-aware-review
+          path: |
+            eng-short-01-v14-john-window-sync.mp4
+            work/eng-short-01-v14-john-window-sync-review.csv
+          if-no-files-found: error
+          retention-days: 14
