@@ -10,24 +10,24 @@ API="https://api.github.com"
 # Each pair corresponds to the two subtitle cues in one of the eight source thought groups.
 # Candidate order: concise, standard, expanded. The selector chooses by measured Piper duration.
 TRANSLATIONS=[
-[["We are here with you to discuss Chapter Four, Verse 33 of the Bhagavad Gita. Let us begin.",
+["We are here with you to discuss Chapter Four, Verse 33 of the Bhagavad Gita. Let us begin.",
 "Today, we are here with you to discuss the thirty-third verse of Chapter Four of the Bhagavad Gita. Let us begin our discussion.",
-"We are here with you today to discuss the thirty-third verse of Chapter Four of the Bhagavad Gita, and to understand the wisdom it offers. Let us begin."]],
-[["The sacrifice of knowledge is superior to the sacrifice of material offerings, O Arjuna. All actions culminate in knowledge. This is today's verse; let us understand its traditional explanation.",
+"We are here with you today to discuss the thirty-third verse of Chapter Four of the Bhagavad Gita, and to understand the wisdom it offers. Let us begin."],
+["The sacrifice of knowledge is superior to the sacrifice of material offerings, O Arjuna. All actions culminate in knowledge. This is today's verse; let us understand its traditional explanation.",
 "The sacrifice of knowledge is superior to the sacrifice of material possessions, O Arjuna. All actions, in their entirety, culminate in knowledge. This is the verse we are discussing today. Let us first understand its classical explanation.",
-"O Arjuna, the sacrifice performed through knowledge is superior to a sacrifice made with material offerings. Indeed, all actions ultimately find their culmination in knowledge. This is our verse for today, and let us now explore its traditional meaning."]],
-[["Let us first understand the classical explanation. Sacrifices that require material substances and ritual actions are called dravyamaya yajnas.",
+"O Arjuna, the sacrifice performed through knowledge is superior to a sacrifice made with material offerings. Indeed, all actions ultimately find their culmination in knowledge. This is our verse for today, and let us now explore its traditional meaning."],
+["Let us first understand the classical explanation. Sacrifices that require material substances and ritual actions are called dravyamaya yajnas.",
 "Let us first understand the classical explanation. Those sacrifices in which material substances and ritual actions are required are known as dravyamaya yajnas, or material-based sacrifices.",
-"Before going further, let us understand the traditional explanation. There are certain forms of sacrifice in which both material substances and the performance of ritual actions are required. Such sacrifices are called dravyamaya yajnas."]],
-[["In other words, whenever a sacrifice or any such act requires material substances or offerings, it is called a dravyayajna. If a sacrifice requires no material offering at all, it cannot be called a dravyayajna. Is that clear?",
+"Before going further, let us understand the traditional explanation. There are certain forms of sacrifice in which both material substances and the performance of ritual actions are required. Such sacrifices are called dravyamaya yajnas."],
+["In other words, whenever a sacrifice or any such act requires material substances or offerings, it is called a dravyayajna. If a sacrifice requires no material offering at all, it cannot be called a dravyayajna. Is that clear?",
 "In other words, whatever the form of sacrifice or ritual may be, if it requires material substances or offerings, we call it a dravyayajna. But if there is a sacrifice in which no material offering is required, then we cannot call it a dravyayajna. Is that clear now?",
-"To put it simply, any sacrifice or ritual in which material substances are used as offerings is known as a dravyayajna. On the other hand, if a particular sacrifice does not require any material substance whatsoever, it cannot be placed in the category of a dravyayajna. I hope the distinction is clear."]],
-[["The suffix 'maya' added to 'dravya' conveys abundance or predominance. A vessel made chiefly of clay is called mrinmaya. In the same way, a sacrifice dominated by material offerings is called dravyamaya. The sacrifice of knowledge is superior because it does not require material substances or ritual action.",
+"To put it simply, any sacrifice or ritual in which material substances are used as offerings is known as a dravyayajna. On the other hand, if a particular sacrifice does not require any material substance whatsoever, it cannot be placed in the category of a dravyayajna. I hope the distinction is clear."],
+["The suffix 'maya' added to 'dravya' conveys abundance or predominance. A vessel made chiefly of clay is called mrinmaya. In the same way, a sacrifice dominated by material offerings is called dravyamaya. The sacrifice of knowledge is superior because it does not require material substances or ritual action.",
 "The suffix 'maya' added to the word 'dravya' conveys the sense of abundance or predominance. For example, a vessel made predominantly of clay is called mrinmaya. In the same way, a sacrifice in which material offerings predominate is called dravyamaya. The sacrifice of knowledge is superior, because it does not require material substances or ritual actions.",
-"When the suffix 'maya' is added to the word 'dravya', it conveys abundance or predominance. For example, a vessel whose principal material is clay is called mrinmaya. Likewise, a sacrifice in which material substances predominate is known as dravyamaya. The sacrifice of knowledge is superior to such a material sacrifice, because a jnanayajna does not depend on material offerings or ritual actions."]],
-[["A dravyayajna requires material offerings. A jnanayajna, by contrast, does not require material substances; it does not even require ritual action.",
+"When the suffix 'maya' is added to the word 'dravya', it conveys abundance or predominance. For example, a vessel whose principal material is clay is called mrinmaya. Likewise, a sacrifice in which material substances predominate is known as dravyamaya. The sacrifice of knowledge is superior to such a material sacrifice, because a jnanayajna does not depend on material offerings or ritual actions."],
+["A dravyayajna requires material offerings. A jnanayajna, by contrast, does not require material substances; it does not even require ritual action.",
 "In a dravyayajna, material substances or offerings are required. By contrast, a jnanayajna does not require material offerings, and it does not even depend on ritual action.",
-"A material sacrifice, or dravyayajna, depends on material substances and offerings. A sacrifice of knowledge, however, requires no such material offerings; according to this explanation, it does not even depend upon ritual action."]]
+"A material sacrifice, or dravyayajna, depends on material substances and offerings. A sacrifice of knowledge, however, requires no such material offerings; according to this explanation, it does not even depend upon ritual action."]
 ]
 
 def request(url,data=None,headers=None,method=None,timeout=300):
