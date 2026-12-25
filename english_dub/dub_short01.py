@@ -124,7 +124,7 @@ def main():
         if not group["en"] or not (0 <= group["start"] < group["end"] <= clip_duration + .05):
             raise RuntimeError(f"Subtitle group {i} invalid or translation empty.")
 
-    srt_path = work/"eng-short-01-v4.srt"
+    srt_path = work/"eng-short-01-v5.srt"
     srt_path.write_text("\n".join(
         f"{i}\n{srt_time(c['start'])} --> {srt_time(c['end'])}\n{c['en']}\n"
         for i,c in enumerate(translated,1)), encoding="utf-8")
@@ -166,7 +166,7 @@ def main():
         if speed > 1.35:
             print(f"REVIEW: group {i} needs {speed:.2f}x speed to fit {slot:.2f}s", flush=True)
 
-    review_path = work/"eng-short-01-v4-review.csv"
+    review_path = work/"eng-short-01-v5-review.csv"
     with review_path.open("w", newline="", encoding="utf-8-sig") as f:
         writer = csv.DictWriter(f, fieldnames=list(review_rows[0].keys()))
         writer.writeheader()
@@ -175,7 +175,7 @@ def main():
     silent_video = work/"picture.mp4"
     run(["ffmpeg","-y","-ss",start,"-i",work/"source.mp4","-t",clip_duration,
          "-an","-vf","scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280",
-         "-c:v","libx264","-preset","veryfast","-crf","23","-pix_fmt","yuv420p",
+         "-c:v","libx264","-preset","veryfast","-crf","23","-pix_fmt","yuv520p",
          "-movflags","+faststart",silent_video])
 
     mix = work/"english-voice.wav"
@@ -188,7 +188,7 @@ def main():
                    "apad,atrim=duration="+f"{clip_duration:.3f}"+"[mix]")
     run(["ffmpeg","-y","-loglevel","error",*inputs,"-filter_complex",";".join(filters),
          "-map","[mix]","-ac","2","-ar","44100",mix])
-    output = pathlib.Path("eng-short-01-v4.mp4")
+    output = pathlib.Path("eng-short-01-v5.mp4")
     run(["ffmpeg","-y","-i",silent_video,"-i",mix,"-map","0:v:0","-map","1:a:0",
          "-c:v","copy","-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",output])
     if duration(output) < clip_duration-1.0:
@@ -206,7 +206,7 @@ def main():
                 method="POST", timeout=600)
         print(f"Uploaded {filename.name}: {len(data)} bytes", flush=True)
 
-    print("SUCCESS: v4 grouped-context video, subtitles and timing review CSV uploaded.", flush=True)
+    print("SUCCESS: v5 grouped-context video, subtitles and timing review CSV uploaded.", flush=True)
     print("Translation preview:")
     for c in translated[:8]:
         print("HI:", c["hi"])
