@@ -1,7 +1,8 @@
 """Reusable Hindi-to-English dubbing engine for every English Short.
 
 Inputs are per-short JSON configuration plus a release containing source.mp4 and
-shorts_manifest.json. Speech is synthesized with Piper at its normal rate.
+shorts_manifest.json. Piper may use a modest, bounded slowdown before translation
+wording is selected to fit each Hindi speech window.
 """
 import csv
 import itertools
@@ -24,6 +25,9 @@ SHORT_INDEX = int(os.environ.get("SHORT_INDEX", "0"))
 CONFIG_PATH = pathlib.Path(os.environ.get("SHORT_CONFIG", f"english_dub/configs/{SHORT_ID}.json"))
 VOICE_ID = os.environ.get("PIPER_VOICE", "en_US-john-medium")
 MAX_OVERFLOW = float(os.environ.get("MAX_WINDOW_OVERFLOW", "1.08"))
+# Piper length_scale 1.10 makes speech about 10% longer (roughly 9% slower).
+# Keep this modest; do not stretch the voice beyond this shared-engine limit.
+PIPER_LENGTH_SCALE = float(os.environ.get("PIPER_LENGTH_SCALE", "1.10"))
 
 
 def api_get(url, accept="application/vnd.github+json"):
@@ -143,53 +147,57 @@ def piper_duration(text, voice, cache):
     key = re.sub(r"\s+", " ", text.strip())
     if key not in cache:
         path = ROOT / f"probe-{len(cache):04}.wav"
-        run(["python", "-m", "piper", "-m", str(voice), "-f", path, "--", key])
+        run(["python", "-m", "piper", "-m", str(voice), "-f", path,
+             "--length_scale", str(PIPER_LENGTH_SCALE), "--", key])
         cache[key] = media_duration(path)
     return cache[key]
 
 
-def partition_candidates(words, slots, voice, cache, limit=24):
-    """Beam-search phrase boundaries, estimating duration from Piper word/phrase probes."""
+def partition_candidates(words, slots, voice, cache, limit=32):
+    """Allocate complete English phrases proportionally across speech windows.
+
+    Prefix sums keep every boundary target in the same global coordinate system.
+    One-word windows are allowed because some genuine Hindi speech fragments are
+    very short; those fragments must not force a long phrase into a tiny slot.
+    """
     count, k = len(words), len(slots)
     if k == 1:
         return [([" ".join(words)], [0.0])]
-    if count < 2*k:
+    if count < k:
         return []
-    # Probe each word once. Character count is used only to seed a narrow search;
-    # actual candidate chunks are synthesized and measured before acceptance.
     weights = [max(1.0, len(re.sub(r"[^A-Za-z0-9']", "", w))) for w in words]
-    total_weight = sum(weights)
-    target_cum = []
-    running = 0.0
+    prefix = [0.0]
+    for weight in weights:
+        prefix.append(prefix[-1] + weight)
+    total_weight = prefix[-1]
+    total_time = sum(b-a for a,b in slots)
+    target_cum, running = [], 0.0
     for slot in slots[:-1]:
         running += slot[1] - slot[0]
-        target_cum.append(running / sum(b-a for a,b in slots) * total_weight)
+        target_cum.append(running / max(total_time, 0.001) * total_weight)
+
     beam = [(0.0, 0, [])]
     for boundary_index, target in enumerate(target_cum):
         next_beam = []
         remaining_slots = k - boundary_index - 1
         for score, previous, cuts in beam:
-            low = previous + 2
-            high = count - 2*remaining_slots
-            cumulative = 0.0
-            for idx in range(previous, count):
-                cumulative += weights[idx]
-                if idx + 1 < low or idx + 1 > high:
-                    continue
-                # Penalize non-phrase boundaries; punctuation is a strong preference.
-                punctuation_bonus = 0.0
-                if re.search(r"[,;:.!?।॥]$", words[idx]):
-                    punctuation_bonus = -0.35
-                candidate_score = score + abs(cumulative-target)/max(total_weight, 1) + punctuation_bonus
-                next_beam.append((candidate_score, idx+1, cuts+[idx+1]))
+            low = previous + 1
+            high = count - remaining_slots
+            for boundary in range(low, high + 1):
+                word = words[boundary - 1]
+                punctuation_bonus = -0.30 if re.search(r"[,;:.!?।॥][\"'”’)]*$", word) else 0.0
+                candidate_score = score + abs(prefix[boundary] - target) / max(total_weight, 1) + punctuation_bonus
+                next_beam.append((candidate_score, boundary, cuts + [boundary]))
         beam = sorted(next_beam, key=lambda item: item[0])[:limit]
+        if not beam:
+            return []
+
     results = []
     for _, _, cuts in beam:
         bounds = [0] + cuts + [count]
         chunks = [" ".join(words[bounds[i]:bounds[i+1]]) for i in range(k)]
-        # Keep sentence fragments readable; insert light punctuation at phrase joins.
         for i in range(len(chunks)-1):
-            if not re.search(r"[,;:.!?।॥]$", chunks[i]):
+            if not re.search(r"[,;:.!?।॥][\"'”’)]*$", chunks[i]):
                 chunks[i] += ","
         results.append((chunks, cuts))
     return results
@@ -255,7 +263,8 @@ def main():
                 wavs, durations, fits = [], [], True
                 for part_no, (chunk, (a,b)) in enumerate(zip(chunks, slots), start=1):
                     wav = ROOT / f"{SHORT_ID}-sentence-{group_no:02}-part-{part_no:02}-candidate-{candidate_no}-partition-{partition_no:02}.wav"
-                    run(["python", "-m", "piper", "-m", str(voice), "-f", wav, "--", chunk])
+                    run(["python", "-m", "piper", "-m", str(voice), "-f", wav,
+                         "--length_scale", str(PIPER_LENGTH_SCALE), "--", chunk])
                     spoken = media_duration(wav)
                     available = b-a
                     diagnostics.append((candidate_no, part_no, available, spoken))
@@ -273,7 +282,7 @@ def main():
                                 for c,p,a,d in diagnostics[-min(24,len(diagnostics)):])
             raise RuntimeError(
                 f"{SHORT_ID} sentence {group_no}: no natural-speed partition fits the Hindi speech windows. "
-                f"No voice slowing was applied. Last measurements: {detail}")
+                f"Piper length_scale={PIPER_LENGTH_SCALE:.2f} was allowed (about {((1-1/PIPER_LENGTH_SCALE)*100):.1f}% slower). No fit found within the permitted slowdown. Last measurements: {detail}")
         _, chosen, chunks, wavs, durations, candidate_no = best
         selected.extend(wavs)
         hindi = " ".join(str(c.get("text", "")).strip() for c in group)
@@ -286,7 +295,7 @@ def main():
             "hindi_active_seconds": round(sum(b-a for a,b in slots), 3),
             "speech_windows": len(slots), "john_window_timing": timing,
             "candidate_number": candidate_no,
-            "timing_note": "Shared engine; natural Piper speed; real pauses retained; review only; no publishing."
+            "timing_note": f"Shared engine; Piper length_scale={PIPER_LENGTH_SCALE:.2f} (bounded modest slowdown); real pauses retained; review only; no publishing."
         })
         print(f"{SHORT_ID} sentence {group_no}: {len(slots)} speech windows; "
               f"John voice {sum(durations):.2f}s; candidate {candidate_no}", flush=True)
