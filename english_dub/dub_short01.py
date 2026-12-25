@@ -175,7 +175,7 @@ def main():
     silent_video = work/"picture.mp4"
     run(["ffmpeg","-y","-ss",start,"-i",work/"source.mp4","-t",clip_duration,
          "-an","-vf","scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280",
-         "-c:v","libx264","-preset","veryfast","-crf","23","-pix_fmt","yuv620p",
+         "-c:v","libx264","-preset","veryfast","-crf","23","-pix_fmt","yuv420p",
          "-movflags","+faststart",silent_video])
 
     mix = work/"english-voice.wav"
