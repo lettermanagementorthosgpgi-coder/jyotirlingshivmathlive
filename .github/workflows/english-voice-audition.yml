@@ -1,6 +1,11 @@
 name: English Voice Audition — Isolated Test
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'english_dub/voice_audition.py'
+      - '.github/workflows/english-voice-audition.yml'
   workflow_dispatch:
 
 permissions:
