@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths:
       - 'english_dub/dubbing_engine.py'
-      - 'english_dub/configs/short-01.json'
+      - 'english_dub/configs/*.json'
       - '.github/workflows/english-dub-v15-shared-engine.yml'
   workflow_dispatch:
     inputs:
@@ -32,6 +32,13 @@ jobs:
     steps:
       - name: Checkout isolated shared-engine test
         uses: actions/checkout@v6
+      - name: Restore completed-sentence checkpoints
+        uses: actions/cache/restore@v4
+        with:
+          path: work/checkpoints
+          key: engdub-v1-${{ inputs.short_id || 'short-01' }}-${{ inputs.short_index || '0' }}-${{ inputs.release_tag || 'Friday' }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            engdub-v1-${{ inputs.short_id || 'short-01' }}-${{ inputs.short_index || '0' }}-${{ inputs.release_tag || 'Friday' }}-
       - name: Install FFmpeg
         run: |
           sudo apt-get update
@@ -52,6 +59,12 @@ jobs:
           SHORT_INDEX: ${{ inputs.short_index || '0' }}
           RELEASE_TAG: ${{ inputs.release_tag || 'Friday' }}
         run: python english_dub/dubbing_engine.py
+      - name: Save completed-sentence checkpoints for the next run
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: work/checkpoints
+          key: engdub-v1-${{ inputs.short_id || 'short-01' }}-${{ inputs.short_index || '0' }}-${{ inputs.release_tag || 'Friday' }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload review artifact only
         if: success()
         uses: actions/upload-artifact@v6
