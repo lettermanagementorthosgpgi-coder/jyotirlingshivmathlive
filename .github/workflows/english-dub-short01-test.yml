@@ -1,6 +1,11 @@
 name: English Dub — Short 01 Test
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'english_dub/dub_short01.py'
+      - '.github/workflows/english-dub-short01-test.yml'
   workflow_dispatch:
     inputs:
       release_tag:
@@ -39,7 +44,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_TAG: ${{ inputs.release_tag || 'Friday' }}
         run: python english_dub/dub_short01.py
       - name: Keep test files as workflow artifact
         uses: actions/upload-artifact@v4
