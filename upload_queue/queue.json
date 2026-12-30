@@ -887,6 +887,70 @@
       "youtube_url": "https://www.youtube.com/watch?v=eikkbLuqQH0",
       "processed_at": "2026-12-29T06:13:23.367202+00:00",
       "message": "YouTube scheduled; it will become Public at the selected time."
+    },
+    {
+      "id": "universal-1798611030055-969669089-ucot5",
+      "release_tag": "Friday",
+      "asset_id": 969669089,
+      "asset_name": "short_01_package.zip",
+      "scheduled_at": "2026-12-30T07:30:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "universal-1798611030055-969672854-hlsey",
+      "release_tag": "Friday",
+      "asset_id": 969672854,
+      "asset_name": "short_02_package.zip",
+      "scheduled_at": "2026-12-30T08:30:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "universal-1798611030055-969679629-zmmqu",
+      "release_tag": "Friday",
+      "asset_id": 969679629,
+      "asset_name": "short_03_package.zip",
+      "scheduled_at": "2026-12-30T09:30:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "universal-1798611030055-969682580-x1jeu",
+      "release_tag": "Friday",
+      "asset_id": 969682580,
+      "asset_name": "short_04_package.zip",
+      "scheduled_at": "2026-12-30T10:30:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "universal-1798611030055-969686496-y2rk4",
+      "release_tag": "Friday",
+      "asset_id": 969686496,
+      "asset_name": "short_05_package.zip",
+      "scheduled_at": "2026-12-30T11:30:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "universal-1798611030055-969689845-emsk0",
+      "release_tag": "Friday",
+      "asset_id": 969689845,
+      "asset_name": "short_06_package.zip",
+      "scheduled_at": "2026-12-30T12:30:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "universal-1798611030055-969697653-3nw2j",
+      "release_tag": "Friday",
+      "asset_id": 969697653,
+      "asset_name": "short_07_package.zip",
+      "scheduled_at": "2026-12-30T13:30:00.000Z",
+      "status": "pending"
+    },
+    {
+      "id": "universal-1798611030055-969701327-o5upp",
+      "release_tag": "Friday",
+      "asset_id": 969701327,
+      "asset_name": "short_08_package.zip",
+      "scheduled_at": "2026-12-30T14:30:00.000Z",
+      "status": "pending"
     }
   ]
 }
