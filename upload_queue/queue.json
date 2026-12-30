@@ -906,7 +906,11 @@
       "asset_id": 969672854,
       "asset_name": "short_02_package.zip",
       "scheduled_at": "2026-12-30T08:30:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "tL391FN4R9g",
+      "youtube_url": "https://www.youtube.com/watch?v=tL391FN4R9g",
+      "processed_at": "2026-12-30T06:11:07.677257+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "universal-1798611030055-969679629-zmmqu",
