@@ -930,7 +930,11 @@
       "asset_id": 969682580,
       "asset_name": "short_04_package.zip",
       "scheduled_at": "2026-12-30T10:30:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "JiRhNwXnqbQ",
+      "youtube_url": "https://www.youtube.com/watch?v=JiRhNwXnqbQ",
+      "processed_at": "2026-12-30T06:11:25.533338+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "universal-1798611030055-969686496-y2rk4",
