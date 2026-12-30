@@ -894,7 +894,11 @@
       "asset_id": 969669089,
       "asset_name": "short_01_package.zip",
       "scheduled_at": "2026-12-30T07:30:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "c0v6H3ZA-kc",
+      "youtube_url": "https://www.youtube.com/watch?v=c0v6H3ZA-kc",
+      "processed_at": "2026-12-30T06:10:59.160474+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "universal-1798611030055-969672854-hlsey",
