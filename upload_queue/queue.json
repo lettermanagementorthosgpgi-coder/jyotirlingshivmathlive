@@ -1086,7 +1086,11 @@
       "asset_id": 976166016,
       "asset_name": "short_09_package.zip",
       "scheduled_at": "2026-12-31T14:31:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "fbBcJg_nmC0",
+      "youtube_url": "https://www.youtube.com/watch?v=fbBcJg_nmC0",
+      "processed_at": "2026-12-31T05:35:22.727100+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "universal-1798695237242-976170103-m8x8y",
