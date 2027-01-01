@@ -1146,7 +1146,11 @@
       "asset_id": 981978026,
       "asset_name": "short_04_package.zip",
       "scheduled_at": "2027-01-01T09:36:00.000Z",
-      "status": "uploading"
+      "status": "scheduled",
+      "youtube_video_id": "e-DHH-vETJk",
+      "youtube_url": "https://www.youtube.com/watch?v=e-DHH-vETJk",
+      "processed_at": "2027-01-01T05:39:43.648028+00:00",
+      "message": "YouTube scheduled; it will become Public at the selected time."
     },
     {
       "id": "universal-1798781931295-981988029-s2j6w",
