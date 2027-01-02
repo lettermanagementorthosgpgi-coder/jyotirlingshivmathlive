@@ -1278,7 +1278,7 @@
       "asset_id": 987774545,
       "asset_name": "short_05_package.zip",
       "scheduled_at": "2027-01-02T10:30:00.000Z",
-      "status": "pending"
+      "status": "uploading"
     },
     {
       "id": "universal-1798867964067-987782522-tx0g0",
